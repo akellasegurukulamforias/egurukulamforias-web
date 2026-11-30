@@ -1,8 +1,9 @@
-import React, { useMemo, useState, useEffect } from 'react';
-import { Phone, ArrowRight, ChevronDown, Check, Megaphone } from 'lucide-react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
+import { Phone, ArrowRight, ChevronDown, Check, Megaphone, PlayCircle } from 'lucide-react';
 import { useCMSData } from '../hooks/useCMSData';
 import { parseDateToTimestamp, formatDisplayDate } from '../utils/dateUtils';
 import { SectionDivider } from '../components/Artworks';
+import PhoneVideoPlayer from '../components/PhoneVideoPlayer';
 import { LANDING_PAGES, PHONE_DISPLAY, PHONE_TEL, BATCH_START } from '../content/landingPages';
 
 // Programs page = overview of the three program pages. All text comes from
@@ -26,6 +27,14 @@ function highlights(page) {
   return page.sections.slice(0, 4).map((s) => s.h2);
 }
 
+// Accepts watch, youtu.be, shorts, live and embed links (or a bare 11-character video ID)
+function parseYouTube(raw) {
+  const v = String(raw || '').trim();
+  if (!v) return null;
+  const m = v.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/) || v.match(/^([\w-]{11})$/);
+  return m ? { id: m[1], portrait: /\/shorts\//.test(v) } : null;
+}
+
 export default function ProgramsPage({ navigate }) {
   const go = (to) => (e) => { e.preventDefault(); navigate(to); };
 
@@ -34,6 +43,12 @@ export default function ProgramsPage({ navigate }) {
   // (scripts/describe-ticker.mjs -> public/data/ticker-details.json). Shown only while Active is TRUE in the sheet.
   const { data } = useCMSData();
   const [details, setDetails] = useState({});
+  const [activeVideo, setActiveVideo] = useState(null);
+  const playerRef = useRef(null);
+  const watch = (video) => {
+    setActiveVideo({ id: video.id, n: Date.now() });
+    playerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
   useEffect(() => {
     let alive = true;
     fetch('/data/ticker-details.json')
@@ -58,11 +73,19 @@ export default function ProgramsPage({ navigate }) {
           ts: parseDateToTimestamp(t.Date || t.date),
           date: formatDisplayDate(t.Date || t.date) || '',
           summary: String(t.Details || t.details || '').trim() || d?.summary || '',
+          video: parseYouTube(t.YouTube_Link || t.Youtube_Link || t.youtube_link || t.YouTube || t.Video_Link || t.video_link || t.Video || t.video),
         };
       })
       .sort((a, b) => b.ts - a.ts)
       .slice(0, 6);
   }, [data, details]);
+  // Videos added in the sheet's YouTube_Link column, shown in the tablet player (nothing renders when there are none)
+  const updateVideos = useMemo(() => {
+    const seen = new Set();
+    return updates
+      .filter((u) => u.video && !seen.has(u.video.id) && seen.add(u.video.id))
+      .map((u) => ({ id: u.video.id, title: u.text, short: u.video.portrait }));
+  }, [updates]);
   const faqs = [
     LANDING_PAGES['/ias-online-coaching'].faqs[1],
     LANDING_PAGES['/ias-online-coaching'].faqs[2],
@@ -132,10 +155,27 @@ export default function ProgramsPage({ navigate }) {
                     ) : (
                       <div className="programs-update-row">{inner}</div>
                     )}
+                    {u.video && (
+                      <button type="button" onClick={() => watch(u.video)}
+                        className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#8C3A27] text-[#FEFAF0] text-xs font-bold cursor-pointer min-h-[36px]">
+                        <PlayCircle className="w-4 h-4" aria-hidden="true" /> Watch the video
+                      </button>
+                    )}
                   </li>
                 );
               })}
             </ul>
+            {updateVideos.length > 0 && (
+              <div ref={playerRef} className="pt-4 space-y-3">
+                <p className="text-center font-['Kalam'] text-lg text-[#5C4028]">Watch the video that explains these updates</p>
+                <PhoneVideoPlayer
+                  key={updateVideos.map((v) => v.id).join(',')}
+                  items={updateVideos}
+                  embedded
+                  activeKey={activeVideo}
+                />
+              </div>
+            )}
           </div>
         </section>
       )}

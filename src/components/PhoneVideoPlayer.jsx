@@ -6,8 +6,12 @@ const thumb = (id) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
 
 // Tablet styled like the YouTube app. Landscape videos play on the tablet;
 // Shorts (and short-only playlists) automatically switch to a portrait phone frame.
-export default function PhoneVideoPlayer() {
-  const [current, setCurrent] = useState(YOUTUBE_VIDEOS[0]);
+export default function PhoneVideoPlayer({ items, kicker, heading, sub, id: sectionId, embedded = false, activeKey } = {}) {
+  // Custom mode: `items` = [{ id, title, short }] (e.g. links added in the sheet). No tabs, no channel playlists.
+  const custom = Array.isArray(items) && items.length > 0;
+  const videos = custom ? items : YOUTUBE_VIDEOS;
+  const isShort = (v) => !!(v && (v.short || SHORT_IDS.has(v.id)));
+  const [current, setCurrent] = useState(videos[0]);
   const [playing, setPlaying] = useState(false);
   const [tab, setTab] = useState('videos'); // 'videos' | 'shorts' | 'playlists'
   const [playlist, setPlaylist] = useState(null);
@@ -19,10 +23,18 @@ export default function PhoneVideoPlayer() {
     return () => clearInterval(t);
   }, [unlocked]);
 
+  // Parent can pick a video (e.g. from the "Watch video" button on an update): play it and unlock
+  useEffect(() => {
+    if (!activeKey) return;
+    const v = videos.find((x) => x.id === activeKey.id);
+    if (v) { setPlaylist(null); setCurrent(v); setPlaying(true); setUnlocked(true); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeKey]);
+
   const choose = (v) => { setPlaylist(null); setCurrent(v); setPlaying(true); };
   const choosePlaylist = (pl) => { setPlaylist(pl); setPlaying(true); };
 
-  const portrait = playlist ? (SHORT_IDS.has(playlist.cover) && playlist.count <= 10) : SHORT_IDS.has(current.id);
+  const portrait = playlist ? (SHORT_IDS.has(playlist.cover) && playlist.count <= 10) : isShort(current);
   const title = playlist ? playlist.title : current.title;
   const coverId = playlist ? playlist.cover : current.id;
   const src = playlist
@@ -47,12 +59,12 @@ export default function PhoneVideoPlayer() {
   );
 
   return (
-    <section className="py-14 md:py-20 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto text-center space-y-3 mb-10">
-        <p className="text-xs font-bold tracking-[0.3em] text-[#8C3A27]">WATCH · LEARN · REPEAT</p>
-        <h2 className="font-['Caveat'] text-5xl md:text-6xl font-bold text-[#2A1E18] leading-tight">Learn on our YouTube channel</h2>
-        <p className="font-['Kalam'] text-xl text-[#5C4028]">Pick any video, short or playlist and watch it right here, just like the YouTube app.</p>
-      </div>
+    <section id={sectionId} className={embedded ? '' : custom ? 'py-10 px-4 sm:px-6 lg:px-8' : 'py-14 md:py-20 px-4 sm:px-6 lg:px-8'}>
+      {!embedded && <div className="max-w-6xl mx-auto text-center space-y-3 mb-10">
+        <p className="text-xs font-bold tracking-[0.3em] text-[#8C3A27]">{kicker || 'WATCH · LEARN · REPEAT'}</p>
+        <h2 className="font-['Caveat'] text-5xl md:text-6xl font-bold text-[#2A1E18] leading-tight">{heading || 'Learn on our YouTube channel'}</h2>
+        <p className="font-['Kalam'] text-xl text-[#5C4028]">{sub || 'Pick any video, short or playlist and watch it right here, just like the YouTube app.'}</p>
+      </div>}
 
       <div className="max-w-5xl mx-auto rounded-[28px] md:rounded-[40px] bg-[#1b1b1f] p-2.5 md:p-4 border-[3px] border-[#2A1E18]" style={{ boxShadow: '10px 10px 0 #8C3A27' }}>
         <div className={`relative rounded-[20px] md:rounded-[28px] overflow-hidden bg-[#0f0f0f] text-white flex flex-col h-auto md:h-[min(640px,84vh)] ${unlocked ? '' : 'max-h-[520px] md:max-h-none'}`}>
@@ -72,7 +84,7 @@ export default function PhoneVideoPlayer() {
               background: 'linear-gradient(160deg, #2A1E18 0%, #4a2a1f 55%, #8C3A27 120%)',
             }}
           >
-            <img src={thumb(YOUTUBE_VIDEOS[0].id)} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover opacity-25 blur-md scale-110" />
+            <img src={thumb(videos[0].id)} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover opacity-25 blur-md scale-110" />
             <div className="relative flex flex-col items-center text-center px-6">
               <Lock size={18} className="opacity-80 mb-2" />
               <div className="text-6xl md:text-7xl font-light tracking-tight leading-none" style={{ color: '#fff' }}>
@@ -87,7 +99,7 @@ export default function PhoneVideoPlayer() {
                 <Play size={22} fill="#fff" />
               </span>
               <div className="font-['Caveat'] text-3xl md:text-4xl font-bold" style={{ color: '#fff' }}>IAS For All</div>
-              <div className="text-xs text-white/70">Videos · Shorts · Playlists</div>
+              <div className="text-xs text-white/70">{custom ? 'Latest videos' : 'Videos · Shorts · Playlists'}</div>
               <div className="mt-2 inline-flex items-center gap-2 px-5 py-2 rounded-full bg-white text-[#2A1E18] text-sm font-bold animate-pulse">
                 <Unlock size={15} /> Tap to unlock
               </div>
@@ -124,29 +136,29 @@ export default function PhoneVideoPlayer() {
               )}
               <h3 className="mt-3 text-base md:text-lg font-bold leading-snug line-clamp-2 shrink-0" style={{ color: '#fff' }}>{title}</h3>
               <p className="text-xs text-white/60 mt-1 shrink-0">
-                {playlist ? `Playlist · ${playlist.count} ${playlist.count === 1 ? 'video' : 'videos'} · use next/previous in the player` : portrait ? 'IAS For All · Short' : `IAS For All · ${current.dur}`}
+                {playlist ? `Playlist · ${playlist.count} ${playlist.count === 1 ? 'video' : 'videos'} · use next/previous in the player` : portrait ? 'IAS For All · Short' : `IAS For All${current.dur ? ' · ' + current.dur : ''}`}
               </p>
             </div>
 
             {/* List column */}
             <div className="md:w-[340px] lg:w-[380px] min-h-0 flex flex-col border-t md:border-t-0 md:border-l border-white/10 h-[420px] md:h-auto md:flex-none">
-              <div className="px-3 pt-2 pb-1 flex gap-2 shrink-0" role="tablist">
+              {!custom && <div className="px-3 pt-2 pb-1 flex gap-2 shrink-0" role="tablist">
                 {[['videos', 'Videos'], ['shorts', 'Shorts'], ['playlists', 'Playlists']].map(([k, label]) => (
                   <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
                     className={`px-4 py-1.5 rounded-full text-xs font-bold transition ${tab === k ? 'bg-white text-black' : 'bg-white/10 text-white hover:bg-white/20'}`}>
                     {label}
                   </button>
                 ))}
-              </div>
-              <div className="flex-1 min-h-0 overflow-y-auto px-2 pb-3 pt-1" style={{ scrollbarWidth: 'thin' }}>
-                {tab === 'videos' && (
+              </div>}
+              <div className="flex-1 min-h-0 overflow-y-auto px-2 pb-3 pt-3" style={{ scrollbarWidth: 'thin' }}>
+                {(custom || tab === 'videos') && (
                   <div className="space-y-1.5">
-                    {YOUTUBE_VIDEOS.map((v) => (
+                    {videos.map((v) => (
                       <button key={v.id} type="button" onClick={() => choose(v)}
                         className={`w-full flex gap-2.5 p-1.5 rounded-lg text-left transition ${!playlist && current.id === v.id ? 'bg-white/15' : 'hover:bg-white/10'}`}>
                         <span className="relative shrink-0 w-[140px] rounded-md overflow-hidden bg-black" style={{ aspectRatio: '16 / 9' }}>
                           <img src={thumb(v.id)} alt="" loading="lazy" className="w-full h-full object-cover" />
-                          <span className="absolute bottom-1 right-1 px-1 rounded bg-black/80 text-[10px] font-semibold">{v.dur}</span>
+                          {v.dur && <span className="absolute bottom-1 right-1 px-1 rounded bg-black/80 text-[10px] font-semibold">{v.dur}</span>}
                         </span>
                         <span className="min-w-0">
                           <span className="block text-[13px] font-semibold leading-snug line-clamp-3">{v.title}</span>
@@ -156,7 +168,7 @@ export default function PhoneVideoPlayer() {
                     ))}
                   </div>
                 )}
-                {tab === 'shorts' && (
+                {!custom && tab === 'shorts' && (
                   <div className="grid grid-cols-3 gap-2 pt-1">
                     {SHORTS.map((v) => (
                       <button key={v.id} type="button" onClick={() => choose(v)} title={v.title}
@@ -167,7 +179,7 @@ export default function PhoneVideoPlayer() {
                     ))}
                   </div>
                 )}
-                {tab === 'playlists' && (
+                {!custom && tab === 'playlists' && (
                   <div className="space-y-1.5">
                     {PLAYLISTS.map((pl) => (
                       <button key={pl.id} type="button" onClick={() => choosePlaylist(pl)}
@@ -187,7 +199,7 @@ export default function PhoneVideoPlayer() {
                     ))}
                   </div>
                 )}
-                <a href={CHANNEL_URL} target="_blank" rel="noopener noreferrer" className="block text-center text-xs underline text-white/70 py-3">See all videos on YouTube</a>
+                {!custom && <a href={CHANNEL_URL} target="_blank" rel="noopener noreferrer" className="block text-center text-xs underline text-white/70 py-3">See all videos on YouTube</a>}
               </div>
             </div>
           </div>

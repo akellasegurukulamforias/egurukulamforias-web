@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 
 // Click-to-play YouTube video: loads the player only when clicked, so the page stays fast
-export default function YouTubeLite({ id, title }) {
+export default function YouTubeLite({ id, title, portrait = false }) {
   const [play, setPlay] = useState(false);
   return (
-    <div className="relative w-full overflow-hidden rounded-2xl border-[3px] border-[#2A1E18] bg-black" style={{ aspectRatio: '16 / 9', boxShadow: '6px 6px 0 #8C3A27' }}>
+    <div className="relative w-full overflow-hidden rounded-2xl border-[3px] border-[#2A1E18] bg-black" style={{ aspectRatio: portrait ? '9 / 16' : '16 / 9', boxShadow: '6px 6px 0 #8C3A27' }}>
       {play ? (
         <iframe
           className="absolute inset-0 w-full h-full"
