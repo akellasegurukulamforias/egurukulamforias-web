@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import HeroImage from '../components/HeroImage';
 import AspirantJourney from '../components/AspirantJourney';
+import YouTubeLite from '../components/YouTubeLite';
 import { SectionDivider } from '../components/Artworks';
+import { CountUp, DoodleArrow, Doodles } from '../components/Scribble';
 import { ArrowUpRight, ArrowRight, Feather, Award } from 'lucide-react';
 
 export default function HomePage({ navigate }) {
@@ -60,12 +62,19 @@ export default function HomePage({ navigate }) {
                   <span>Explore Programs</span>
                   <ArrowUpRight className="w-4 h-4 text-[#8C3A27]" />
                 </button>
+
+                {/* Hand-drawn scribble callout doodle */}
+                <span className="enroll-note hidden sm:inline-flex select-none">
+                  <DoodleArrow />
+                  <span>Enroll for 2026-27!</span>
+                </span>
               </div>
             </div>
 
             {/* Right Column: Hero Image Component */}
-            <div className="lg:col-span-6 xl:col-span-7 flex justify-center items-center overflow-visible">
+            <div className="lg:col-span-6 xl:col-span-7 flex justify-center items-center overflow-visible hero-doodles">
               <HeroImage />
+              <Doodles className="doodles-layer hidden sm:block" />
             </div>
 
           </div>
@@ -75,43 +84,30 @@ export default function HomePage({ navigate }) {
       {/* GLOWING GHEE LAMP / FLAME DIVIDER */}
       <SectionDivider />
 
-      {/* 2. MENTOR SECTION */}
-      <section id="founder-section" className="section-mottled-parchment py-12 md:py-16 px-4 sm:px-6 lg:px-8 border-y border-[#D5C3B0]/40">
-        <div className="max-w-7xl mx-auto">
-          <div className="founder-section-container grid grid-cols-1 lg:grid-cols-12 gap-10 items-center justify-center">
-            
-            {/* Unblended Portrait in Editorial Frame */}
-            <div className="lg:col-span-5 flex justify-center">
-              <div className="editorial-portrait-frame max-w-xs sm:max-w-sm">
-                {!portraitError ? (
-                  <img 
-                    src="/images/akella_raghavendra.png" 
-                    alt="Akella Raghavendra Sir"
-                    loading="lazy"
-                    decoding="async"
-                    className="editorial-portrait-img aspect-[4/5]"
-                    onError={() => setPortraitError(true)}
-                  />
-                ) : (
-                  <div className="w-64 h-80 flex flex-col items-center justify-center text-center p-6 bg-[#F9F5EB]">
-                    <Award className="w-12 h-12 text-[#8C3A27] mb-2" />
-                    <span className="font-serif-header text-xl font-extrabold text-[#140C08]">
-                      Akella Raghavendra Sir
-                    </span>
-                  </div>
-                )}
-                <div className="pt-3 pb-1 text-center border-t border-[#C5A059]/40 mt-2 space-y-0.5">
-                  <span className="font-serif-header text-base sm:text-lg font-extrabold tracking-wider text-[#140C08] block">
-                    Akella Raghavendra Sir
-                  </span>
-                  <span className="text-xs sm:text-sm text-[#8C3A27] font-serif font-bold uppercase tracking-wider block">
-                    Esteemed Mentor &amp; Founder
-                  </span>
+      {/* 2. MENTOR + ASPIRANT'S JOURNEY (portrait stays while the story scrolls) */}
+      <AspirantJourney
+        navigate={navigate}
+        portraitError={portraitError}
+        setPortraitError={setPortraitError}
+        outro={(
+          <div className="space-y-4 text-center w-full">
+            <span className="eyebrow-badge">HERITAGE &amp; EXCELLENCE</span>
+            <h2 className="font-serif-header text-3xl sm:text-4xl font-extrabold text-[#140C08] tracking-tight">Our Impact at a Glance</h2>
+            <p className="text-xs sm:text-sm text-[#2A1E18] font-sans font-medium leading-relaxed max-w-md mx-auto">
+              Over Two Decades of Dedicated Mentorship, Empowering Aspirants to Excel in Governance
+            </p>
+            <div className="aj-stats">
+              {stats.map((st, idx) => (
+                <div key={idx} className="aj-stat">
+                  <div className="aj-stat-n"><CountUp value={st.number} /></div>
+                  <div className="aj-stat-l">{st.label}</div>
                 </div>
-              </div>
+              ))}
             </div>
-
-            {/* Vertically Centered Section Text Content */}
+          </div>
+        )}
+        intro={(
+          <div className="space-y-3 text-left flex flex-col justify-center">
             <div className="lg:col-span-7 space-y-3 text-left my-auto flex flex-col justify-center">
               <h2 className="mentors-note-heading-line1 font-extrabold">
                 ఓ యువతా!
@@ -130,7 +126,7 @@ export default function HomePage({ navigate }) {
               </p>
 
               <p className="mentors-note-tagline">
-                తన జీవితాన్ని తనే నిర్మించుకునే స్థాయి నుంచి… దేశాన్ని నిర్మించే చేసే స్థాయి వరకు
+                తన జీవితాన్ని తనే నిర్మించుకునే స్థాయి నుంచి… దేశాన్ని నిర్మించే స్థాయి వరకు
                 <span className="mentors-note-tagline-highlight">
                   <a 
                     href="/contact" 
@@ -144,57 +140,44 @@ export default function HomePage({ navigate }) {
             </div>
 
           </div>
-        </div>
-      </section>
+        )}
+      />
 
       {/* GLOWING GHEE LAMP / FLAME DIVIDER */}
       <SectionDivider />
 
-      {/* 3. OUR IMPACT AT A GLANCE */}
-      <section className="section-mottled-parchment py-12 px-4 sm:px-6 lg:px-8 border-b border-[#D5C3B0]/40 space-y-6 text-center">
-        <div className="max-w-7xl mx-auto space-y-6">
-          
-          {/* Section Header & Tagline */}
-          <div className="space-y-2 max-w-3xl mx-auto">
-            <div>
-              <span className="eyebrow-badge">
-                HERITAGE &amp; EXCELLENCE
-              </span>
+      {/* 2b. WHAT WE OFFER (plain-language text for visitors and search engines) */}
+      <section className="section-clean-parchment py-12 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto space-y-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
+            <div className="space-y-4">
+          <h2 className="section-title text-left text-3xl sm:text-4xl text-[#140C08]">Online IAS Coaching for UPSC, and Mentoring for APPSC and TGPSC Group 1</h2>
+          <p className="text-base text-[#2A1E18] leading-relaxed font-sans">
+            e-Gurukulam for IAS, founded by Akella Raghavendra Sir, helps Civil Services aspirants prepare with a clear plan: guidance on what to study, a strategy for how to prepare, daily current affairs, answer-writing practice and regular tests.
+          </p>
+          <p className="text-base text-[#2A1E18] leading-relaxed font-sans">
+            Graduates and working professionals in Hyderabad, Telangana, Andhra Pradesh and across India use our{' '}
+            <a href="/ias-online-coaching" onClick={(e) => { e.preventDefault(); navigate('/ias-online-coaching'); }} className="text-[#8C3A27] font-bold underline underline-offset-4">IAS online coaching</a>,{' '}
+            <a href="/appsc-tgpsc-group-1-mentoring" onClick={(e) => { e.preventDefault(); navigate('/appsc-tgpsc-group-1-mentoring'); }} className="text-[#8C3A27] font-bold underline underline-offset-4">APPSC and TGPSC Group 1 mentoring</a>.
+          </p>
             </div>
-
-            <h2 className="font-serif-header text-3xl sm:text-4xl font-extrabold text-[#140C08] tracking-tight">
-              Our Impact at a Glance
-            </h2>
-
-            <p className="text-xs sm:text-sm text-[#2A1E18] font-sans font-medium leading-relaxed max-w-2xl mx-auto">
-              Over Two Decades of Dedicated Mentorship, Empowering Aspirants to Excel in Governance
-            </p>
+            <div className="space-y-3">
+              <YouTubeLite id="RO-gktcnAuA" title="What is e-Gurukulam for IAS and what we offer" />
+              <p className="text-center text-sm text-[#5C4028] font-sans">Watch: Know e-Gurukulam for IAS and everything we offer</p>
+            </div>
           </div>
-
-          {/* 4-Card Stats Grid */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 text-center pt-2">
-            {stats.map((st, idx) => (
-              <div key={idx} className="card-parchment-3d p-6 space-y-1 group hover:border-[#8C3A27] transition-all">
-                <span className="font-serif-header text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#8C3A27] block group-hover:scale-105 transition-transform duration-300">
-                  {st.number}
-                </span>
-                <span className="text-xs font-serif font-bold text-[#140C08] uppercase tracking-wider block pt-1">
-                  {st.label}
-                </span>
-              </div>
-            ))}
+          <div className="space-y-4">
+          <h3 className="text-xl text-[#140C08]">What you can do today</h3>
+          <ul className="list-disc pl-6 space-y-1 text-[#2A1E18] font-sans">
+            <li><a href="/current-affairs" onClick={(e) => { e.preventDefault(); navigate('/current-affairs'); }} className="underline underline-offset-4">Read the daily current affairs</a></li>
+            <li><a href="/resources" onClick={(e) => { e.preventDefault(); navigate('/resources'); }} className="underline underline-offset-4">Download free resources and previous year questions</a></li>
+            <li>Join the free <a href="https://whatsapp.com/channel/0029VbB3qcSE50UaECuWi52o" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">WhatsApp Channel</a> and <a href="https://t.me/egurukulamforias" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">Telegram</a> for daily quizzes</li>
+            <li>Book an appointment with the mentor: call <a href="tel:+918897826108" className="underline underline-offset-4">88978 26108</a></li>
+          </ul>
           </div>
-
         </div>
       </section>
 
-      {/* GLOWING GHEE LAMP / FLAME DIVIDER */}
-      <SectionDivider />
-
-      {/* 4. THE ASPIRANT'S JOURNEY */}
-      <section className="border-b border-[#D5C3B0]/30 pb-8">
-        <AspirantJourney navigate={navigate} />
-      </section>
 
     </div>
   );

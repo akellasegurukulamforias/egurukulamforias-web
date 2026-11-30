@@ -500,7 +500,14 @@ export default function CurrentAffairsDetailPage({ slug: propSlug, id: propId, n
     const isoDate = formatDateToYMD(article?.Date || article?.date);
 
     // 1. Set document title: article headline and Akella Raghavendra's e-Gurukulam for IAS
-    const pageTitle = `${docTitle} | Akella Raghavendra's e-Gurukulam for IAS`;
+    // Keep the title around 60 characters so Google does not cut it: "<headline> | e-Gurukulam for IAS"
+    const BRAND = 'e-Gurukulam for IAS';
+    const maxHead = 60 - BRAND.length - 3;
+    let shortHead = String(docTitle).replace(/\s+/g, ' ').trim();
+    if (shortHead.length > maxHead) {
+      shortHead = shortHead.slice(0, maxHead).replace(/\s+\S*$/, '').replace(/[\s:;,\-–—]+$/, '') + '…';
+    }
+    const pageTitle = `${shortHead} | ${BRAND}`;
     document.title = pageTitle;
 
     // 2. Extract Syllabus Areas & GS Papers for Content & AI Query Fan-Out
@@ -514,7 +521,12 @@ export default function CurrentAffairsDetailPage({ slug: propSlug, id: propId, n
       ''
     );
     const cleanBody = rawContentStr.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
-    const metaDescContent = summary || (cleanBody ? `${cleanBody}...` : `${docTitle} - Daily UPSC Current Affairs and editorial analysis by e-Gurukulam for IAS.`);
+    // One clean line of at most 155 characters, cut at a word boundary
+    const rawDesc = String(summary || cleanBody || `${docTitle} - Daily UPSC current affairs and analysis by e-Gurukulam for IAS.`)
+      .replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    const metaDescContent = rawDesc.length <= 155
+      ? rawDesc
+      : rawDesc.slice(0, 154).replace(/\s+\S*$/, '').replace(/[\s,;:\-–—]+$/, '') + '…';
 
     // Set meta name="description"
     let metaDesc = document.querySelector('meta[name="description"]');
@@ -546,7 +558,6 @@ export default function CurrentAffairsDetailPage({ slug: propSlug, id: propId, n
       )
     );
 
-    // AI Search Fan-Out Keywords & Search Phrases (Metadata only - zero visual UI footprint)
     const rawTags = article?.tags || article?.Tags;
     const artTags = Array.isArray(rawTags) 
       ? rawTags 
@@ -554,28 +565,9 @@ export default function CurrentAffairsDetailPage({ slug: propSlug, id: propId, n
         ? rawTags.split(',').map(t => t.trim()).filter(Boolean) 
         : [];
 
-    const fanOutQueries = [
-      `${docTitle} UPSC`,
-      `${docTitle} UPSC notes`,
-      `${docTitle} summary`,
-      `${docTitle} current affairs analysis`,
-      ...(categoryBadges.length > 0 ? categoryBadges.map(c => `${c} UPSC`) : []),
-      ...artTags.map(t => `${t} UPSC`),
-      ...gsMatches,
-      "UPSC Civil Services Examination",
-      "UPSC IAS Current Affairs",
-      "General Studies UPSC Notes"
-    ].filter(Boolean);
-    const uniqueKeywords = Array.from(new Set(fanOutQueries));
-
-    // Inject meta name="keywords" for Google AI search indexing
-    let metaKeywords = document.querySelector('meta[name="keywords"]');
-    if (!metaKeywords) {
-      metaKeywords = document.createElement('meta');
-      metaKeywords.name = 'keywords';
-      document.head.appendChild(metaKeywords);
-    }
-    metaKeywords.content = uniqueKeywords.join(', ');
+    // The old meta keywords tag is ignored by Google and looked like keyword stuffing, so remove it.
+    const oldKeywords = document.querySelector('meta[name="keywords"]');
+    if (oldKeywords) oldKeywords.remove();
 
     // 4. Production Open Graph & Twitter Social Metadata
     const posterImg = banner
@@ -597,6 +589,9 @@ export default function CurrentAffairsDetailPage({ slug: propSlug, id: propId, n
     updateMetaTag('property', 'og:description', metaDescContent);
     updateMetaTag('property', 'og:url', canonicalUrl);
     updateMetaTag('property', 'og:image', posterImg);
+    updateMetaTag('property', 'og:image:alt', docTitle);
+    updateMetaTag('property', 'og:locale', 'en_IN');
+    if (isoDate) updateMetaTag('property', 'article:published_time', isoDate);
     updateMetaTag('name', 'twitter:card', 'summary_large_image');
     updateMetaTag('name', 'twitter:title', pageTitle);
     updateMetaTag('name', 'twitter:description', metaDescContent);
@@ -614,20 +609,18 @@ export default function CurrentAffairsDetailPage({ slug: propSlug, id: propId, n
 
     const categoryStr = article?.Category || article?.category || (categoryBadges.length > 0 ? categoryBadges[0] : 'General Studies');
 
-    const aboutEntities = [
-      { "@type": "Thing", "name": docTitle },
-      { "@type": "Thing", "name": "UPSC Civil Services Examination" },
-      { "@type": "Thing", "name": "UPSC Current Affairs" },
-      ...(categoryBadges.length > 0 ? categoryBadges.map(c => ({ "@type": "Thing", "name": c })) : []),
-      ...artTags.map(t => ({ "@type": "Thing", "name": t })),
-      ...gsMatches.map(gs => ({ "@type": "Thing", "name": gs }))
-    ];
+    // Short, clean subject names (for example "GS II – International Relations"), no duplicates
+    const cleanSubject = (t) => String(t).replace(/\s+/g, ' ').split(/[:.]/)[0].trim();
+    const subjectNames = Array.from(new Set([
+      ...categoryBadges.map(cleanSubject),
+      ...gsMatches.map(cleanSubject),
+      ...artTags.map((t) => String(t).trim()),
+    ].filter((n) => n && n.length > 2 && n.length < 90))).slice(0, 6);
 
-    const mentionEntities = fanOutTopics.map(tag => ({
-      "@type": "Thing",
-      "name": tag,
-      "url": `https://egurukulamforias.com/current-affairs?topic=${encodeURIComponent(tag)}`
-    }));
+    const aboutEntities = [
+      { "@type": "Thing", "name": "UPSC Civil Services Examination" },
+      ...subjectNames.map((n) => ({ "@type": "Thing", "name": n })),
+    ];
 
     const authorEntity = {
       "@type": "Person",
@@ -647,11 +640,13 @@ export default function CurrentAffairsDetailPage({ slug: propSlug, id: propId, n
 
     const schemaData = {
       "@context": "https://schema.org",
-      "@type": "NewsArticle",
-      "headline": docTitle,
+      "@type": "Article",
+      "headline": String(docTitle).slice(0, 110),
       "description": metaDescContent,
       "datePublished": isoDate,
       "dateModified": isoDate,
+      "inLanguage": "en-IN",
+      "isAccessibleForFree": true,
       "mainEntityOfPage": {
         "@type": "WebPage",
         "@id": canonicalUrl
@@ -660,18 +655,12 @@ export default function CurrentAffairsDetailPage({ slug: propSlug, id: propId, n
       "author": authorEntity,
       "publisher": publisherEntity,
       "about": aboutEntities,
-      "mentions": mentionEntities,
-      "hasPart": mentionEntities.map(m => ({
-        "@type": "WebPage",
-        "name": m.name,
-        "url": m.url
-      })),
-      "keywords": uniqueKeywords.join(', '),
+      ...(artTags.length > 0 ? { "keywords": artTags.join(', ') } : {}),
       "educationalAlignment": {
         "@type": "AlignmentObject",
         "alignmentType": "educationalSubject",
         "educationalFramework": "UPSC Civil Services Examination",
-        "targetName": categoryStr
+        "targetName": subjectNames[0] || "General Studies"
       }
     };
 
@@ -981,7 +970,21 @@ export default function CurrentAffairsDetailPage({ slug: propSlug, id: propId, n
     article?.article || 
     '';
 
-  const fullContentHtml = rawFullContent ? cleanDocHtml(rawFullContent) : '';
+  // The article body often starts with a second heading that repeats the page title. Drop that repeat so the
+  // page has one clear main heading (better for readers and for search engines).
+  const dropRepeatedTitle = (html) => {
+    const m = html.match(/^\s*<h[12][^>]*>([\s\S]*?)<\/h[12]>/i);
+    if (!m) return html;
+    const norm = (t) => String(t).replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&amp;/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase();
+    return norm(m[1]) === norm(title) ? html.slice(m[0].length) : html;
+  };
+  // A long sentence or a lead-in ending with ":" is body text, not a heading: show it as a normal paragraph.
+  const demoteSentenceHeadings = (html) => html.replace(/<(h[1-4])([^>]*)>([\s\S]*?)<\/\1>/gi, (full, tag, attrs, inner) => {
+    const text = inner.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+    if (text.length > 95 || /[:;,]$/.test(text)) return '<p class="article-leadin">' + inner + '</p>';
+    return full;
+  });
+  const fullContentHtml = rawFullContent ? demoteSentenceHeadings(dropRepeatedTitle(cleanDocHtml(rawFullContent))) : '';
   const readingTime = estimateReadingTime(fullContentHtml || shortSummary);
   const isPdfAvailable = article?.hasPdf !== false && article?.pdfAvailable !== false && !article?.pdfFailed;
 

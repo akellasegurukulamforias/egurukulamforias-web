@@ -5,6 +5,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { LANDING_PATHS } from '../src/content/landingPages.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -22,7 +23,9 @@ export const STATIC_ROUTES = [
   { path: '/contact', priority: '0.8', changefreq: 'weekly' },
   { path: '/resources', priority: '0.8', changefreq: 'weekly' },
   { path: '/resources/upsc-syllabus', priority: '0.8', changefreq: 'daily' },
-  { path: '/resources/pyqs', priority: '0.8', changefreq: 'daily' }
+  { path: '/resources/pyqs', priority: '0.8', changefreq: 'daily' },
+  // Program landing pages (paths come from src/content/landingPages.js, so they stay in sync)
+  ...LANDING_PATHS.map((path) => ({ path, priority: '0.9', changefreq: 'weekly' }))
 ];
 
 function getTodayYMD() {

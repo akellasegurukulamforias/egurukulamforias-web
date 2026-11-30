@@ -36,6 +36,14 @@ function escapeAttr(str) {
     .replace(/>/g, '&gt;');
 }
 
+// Pages the app really has. Anything else is a genuine 404 (not a "soft 404" with status 200).
+const KNOWN_PATHS = new Set([
+  '/', '/home', '/about', '/philosophy', '/programs', '/courses', '/mentorship', '/ias-with-life',
+  '/test-series', '/sadhana', '/current-affairs', '/blog', '/insights', '/journal', '/resources',
+  '/repository', '/contact', '/connect', '/admission', '/apply'
+]);
+const DETAIL_PREFIXES = ['/current-affairs/', '/resources/', '/blog/'];
+
 export default function handler(req) {
   try {
     const url = new URL(req.url);
@@ -151,8 +159,14 @@ export default function handler(req) {
       }
     }
 
+    const isKnown = !!meta || KNOWN_PATHS.has(cleanPath) || KNOWN_PATHS.has(target) ||
+      DETAIL_PREFIXES.some((pre) => cleanPath.startsWith(pre));
+    if (!isKnown) {
+      html = html.replace('</head>', '  <meta name="robots" content="noindex" />\n  </head>');
+    }
+
     return new Response(html, {
-      status: 200,
+      status: isKnown ? 200 : 404,
       headers: {
         'content-type': 'text/html; charset=utf-8',
         'cache-control': 'public, max-age=0, must-revalidate',

@@ -2026,7 +2026,7 @@ export default function ResourceDetailPage({ slug: propSlug, folder, year, stage
           )}
 
           {/* 3. UNIFIED "QUESTION PAPER" BOOKLET CONTAINER */}
-          <div className="card-parchment-3d rounded-3xl bg-[#FFFDF8] border-2 border-[#8C3A27]/30 shadow-md relative overflow-hidden">
+          <div className="pyq-paper card-parchment-3d rounded-3xl bg-[#FFFDF8] border-2 border-[#8C3A27]/30 shadow-md relative overflow-hidden">
             {/* Header Section */}
             <div className="bg-gradient-to-b from-[#FFFDF8] via-[#FAF6EE] to-[#F5ECE0] p-6 sm:p-10 text-center space-y-6 border-b border-[#D5C3B0]">
               {/* National Emblem & Crest Motif */}
@@ -2040,7 +2040,7 @@ export default function ResourceDetailPage({ slug: propSlug, folder, year, stage
                 <p className="text-xs sm:text-sm font-serif font-bold text-[#7A6B5D] tracking-widest uppercase">
                   संघ लोक सेवा आयोग
                 </p>
-                <h2 className="font-serif-header text-xl sm:text-2xl md:text-3xl font-extrabold text-[#221814] tracking-wider uppercase">
+                <h2 className="pyq-paper-org font-serif-header text-xl sm:text-2xl md:text-3xl font-extrabold text-[#221814] tracking-wider uppercase">
                   UNION PUBLIC SERVICE COMMISSION
                 </h2>
                 <p className="text-xs sm:text-sm font-mono font-bold text-[#8C3A27] uppercase tracking-wider pt-1">
@@ -2049,7 +2049,7 @@ export default function ResourceDetailPage({ slug: propSlug, folder, year, stage
               </div>
 
               <div className="py-2.5 border-t-2 border-b-2 border-[#8C3A27]/30 max-w-2xl mx-auto">
-                <h1 className="font-serif-header text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#6C1D18] tracking-tight uppercase">
+                <h1 className="pyq-paper-title font-serif-header text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#6C1D18] tracking-tight uppercase">
                   {paperName}
                 </h1>
               </div>

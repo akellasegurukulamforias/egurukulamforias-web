@@ -1,6 +1,6 @@
 /* src/index.css - GURUKULAM Master Specification Typography & Styling System */
 
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Playfair+Display:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Suravaram&family=Lora:ital,wght@0,500;0,600;1,500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Playfair+Display:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Suravaram&family=Lora:ital,wght@0,500;0,600;1,500&family=Caveat:wght@600;700&family=Kalam:wght@400;700&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -1114,4 +1114,602 @@ h1, h2, h3, .section-title, .font-serif-header {
 .doc-article-content a:hover,
 .editorial-article-body a:hover {
   color: #6C1D18 !important;
+}
+
+/* ============================================================
+   SCRIBBLE LOOK v2  (29 Nov 2026)
+   Rules: handwriting only for headings, buttons, labels, nav.
+   Reading text (paragraphs, articles, question papers) stays clean.
+   Everything animated respects "reduce motion".
+   ============================================================ */
+:root {
+  --ink: #2A1E18;
+  --ink-soft: rgba(42, 30, 24, 0.25);
+  --accent: #8C3A27;
+  --paper: #FEFAF0;
+  --highlight: rgba(255, 214, 102, 0.55);
+  --font-hand: 'Caveat', 'Kalam', cursive;
+  --font-hand-body: 'Kalam', 'Patrick Hand', cursive;
+}
+
+/* 1. Paper surface: plain warm paper with a very light grain (no ruled lines) */
+html { background-color: var(--paper); }
+body {
+  background-color: var(--paper);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.15 0 0 0 0 0.12 0 0 0 0 0.08 0 0 0 0.035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 240px 240px;
+}
+
+/* 2. Headings: handwriting (but not inside long articles / question papers) */
+h1, h2, h3, .section-title, .font-serif-header {
+  font-family: var(--font-hand) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+h1 { font-size: clamp(2.4rem, 5vw, 4rem); }
+h2 { font-size: clamp(1.9rem, 3.4vw, 2.8rem); }
+h3 { font-size: clamp(1.45rem, 2.4vw, 2rem); }
+.doc-article-content :is(h1, h2, h3, h4),
+.editorial-article-body :is(h1, h2, h3, h4) {
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.005em;
+}
+/* Telugu always stays in its own font */
+[lang="te"], .telugu-script, .font-telugu,
+.mentors-note-text, .mentors-note-heading-line1, .mentors-note-heading-line2,
+.mentors-note-tagline, .mentors-note-tagline-highlight {
+  font-family: 'Suravaram', serif !important;
+}
+
+/* 3. ONE section break style: a wavy ink line between sections */
+.section-mottled-parchment,
+.section-clean-parchment {
+  border-top: 0;
+}
+/* Plain sections: transparent paper, positioned so the wavy break can sit on top.
+   Sticky bars (filters/toolbars) keep their own position and solid background. */
+.section-mottled-parchment:not(.sticky),
+.section-clean-parchment:not(.sticky) {
+  position: relative;
+  background-color: transparent;
+  background-image: none;
+  border-bottom: 0;
+}
+.section-clean-parchment.sticky { top: var(--site-header-height, 100px) !important; }
+.section-mottled-parchment + .section-mottled-parchment::before,
+.section-mottled-parchment + .section-clean-parchment::before,
+.section-clean-parchment + .section-mottled-parchment::before,
+.section-clean-parchment + .section-clean-parchment::before {
+  content: '';
+  position: absolute; top: -6px; left: 8%; right: 8%; height: 12px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='12'%3E%3Cpath d='M0 6 Q15 1 30 6 T60 6 T90 6 T120 6' stroke='%238C3A27' stroke-opacity='.55' stroke-width='2.2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") repeat-x center / 120px 12px;
+  pointer-events: none;
+}
+hr {
+  border: 0; height: 12px; margin: 1.5rem 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='12'%3E%3Cpath d='M0 6 Q15 1 30 6 T60 6 T90 6 T120 6' stroke='%238C3A27' stroke-opacity='.6' stroke-width='2.2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") repeat-x center / 120px 12px;
+}
+
+/* 4. Hand-drawn underline under section titles (draws itself when scrolled into view) */
+h2.section-title::after {
+  content: '';
+  display: block; width: 150px; height: 10px; margin: 8px auto 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='10'%3E%3Cpath d='M2 5 Q20 1 38 5 T75 5 T112 5 T148 5' stroke='%238C3A27' stroke-width='2.6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") no-repeat center / 150px 10px;
+  transform-origin: left center;
+}
+@supports (animation-timeline: view()) {
+  h2.section-title::after {
+    animation: scribble-draw linear both;
+    animation-timeline: view();
+    animation-range: entry 10% cover 35%;
+  }
+}
+@keyframes scribble-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* Marker highlight on accent words in main headings */
+h1 span.italic, h1 span.text-\[\#8C3A27\], .mentors-note-heading-line2 span {
+  background: linear-gradient(104deg, rgba(255,214,102,0) 0%, var(--highlight) 4%, var(--highlight) 94%, rgba(255,214,102,0) 100%);
+  background-repeat: no-repeat;
+  background-size: 0% 100%;
+  border-radius: 6px 14px 8px 16px / 14px 6px 16px 8px;
+  padding: 0 .3em;
+  animation: marker-sweep .9s .4s ease-out forwards;
+}
+@keyframes marker-sweep { to { background-size: 100% 100%; } }
+
+/* 5. Cards: sketch outline + ink shadow. Tilt only on hover (no permanent tilt = no jitter). */
+.card-parchment-3d,
+.pillar-card, .pedagogical-card, .philosophy-card {
+  background: #FFFDF5;
+  border: 2px solid var(--ink);
+  border-radius: 16px 6px 18px 6px / 6px 18px 6px 16px;
+  box-shadow: 4px 4px 0 var(--ink);
+  transition: transform .2s cubic-bezier(.34,1.56,.64,1), box-shadow .2s ease;
+}
+.card-parchment-3d:hover,
+.pillar-card:hover, .pedagogical-card:hover, .philosophy-card:hover {
+  transform: translateY(-4px) rotate(-.6deg);
+  box-shadow: 6px 8px 0 var(--ink);
+}
+
+/* 6. Buttons: stamp press */
+.btn-terracotta-pill, .btn-terracotta-outline-pill {
+  font-family: var(--font-hand) !important;
+  font-weight: 700 !important;
+  font-size: 1.15rem !important;
+  letter-spacing: .03em;
+  border: 2.2px solid var(--ink) !important;
+  border-radius: 18px 6px 20px 6px / 6px 20px 6px 18px !important;
+  transition: transform .12s ease, box-shadow .12s ease, background .15s ease;
+}
+.btn-terracotta-pill { box-shadow: 3px 3px 0 var(--ink) !important; }
+.btn-terracotta-outline-pill { background: #FFFDF0 !important; color: var(--ink) !important; box-shadow: 3px 3px 0 var(--ink) !important; }
+.btn-terracotta-pill:hover, .btn-terracotta-outline-pill:hover { transform: translate(-2px,-2px) rotate(-.8deg); box-shadow: 5px 5px 0 var(--ink) !important; }
+.btn-terracotta-pill:active, .btn-terracotta-outline-pill:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--ink) !important; }
+/* header button must never wrap or be cut */
+header .btn-terracotta-pill { font-size: 1.05rem !important; padding: .35rem .95rem !important; white-space: nowrap; }
+
+.pagination-btn, .category-filter-pill {
+  font-family: var(--font-hand) !important;
+  font-weight: 700;
+  border: 1.8px solid var(--ink);
+  border-radius: 14px 5px 16px 5px / 5px 16px 5px 14px;
+  box-shadow: 2px 2px 0 var(--ink);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.category-filter-pill { font-size: 15px; }
+.pagination-btn:hover:not(:disabled), .category-filter-pill:hover { transform: translateY(-2px) rotate(-1deg); box-shadow: 3px 4px 0 var(--accent); }
+
+.eyebrow-badge {
+  font-family: var(--font-hand) !important;
+  font-size: 16px; font-weight: 700; letter-spacing: .06em;
+  border: 2px solid var(--accent);
+  border-radius: 14px 5px 16px 5px / 5px 16px 5px 14px;
+  box-shadow: 2px 2px 0 var(--accent);
+  background: #FFF8E7; color: var(--accent);
+}
+
+.search-input-wrapper input {
+  border: 2px solid var(--ink);
+  border-radius: 12px 4px 14px 4px / 4px 14px 4px 12px;
+  background: #FFFDF0;
+}
+.search-input-wrapper input:focus { outline: none; border-color: var(--accent); box-shadow: 3px 3px 0 var(--accent); }
+
+/* 7. Header & nav (handwriting nav, wavy underline that draws on hover) */
+header { background: var(--paper); }
+.nav-link {
+  font-family: var(--font-hand) !important;
+  font-size: clamp(15px, 1.35vw, 19px) !important; font-weight: 700 !important;
+  letter-spacing: .02em; text-transform: none !important;
+  position: relative;
+}
+.nav-link::after {
+  content: ''; position: absolute; left: 0; bottom: -4px; height: 4px; width: 100%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='4'%3E%3Cpath d='M0 2 Q5 0 10 2 T20 2' stroke='%238C3A27' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x;
+  clip-path: inset(0 100% 0 0); transition: clip-path .3s ease;
+}
+.nav-link:hover::after { clip-path: inset(0 0 0 0); }
+
+/* 8. Footer: keep the site's dark footer, add a hand-drawn dashed top edge */
+footer { border-top: 4px dashed var(--accent); }
+footer a[class*="rounded-full"] { transition: transform .15s ease; }
+footer a[class*="rounded-full"]:hover { transform: rotate(-6deg) scale(1.1); }
+
+/* 9. Photos: pasted-polaroid look, only for card photos and the founder portrait */
+.card-image-wrapper img, .editorial-portrait-img {
+  border: 3px solid #FFFEF0;
+  box-shadow: 2px 3px 0 var(--ink-soft);
+}
+
+/* 10. Search dropdown & floating dock: sketch outline */
+#header-search-results {
+  background: #FFFDF2; border: 2px solid var(--ink);
+  border-radius: 16px 4px 18px 4px / 4px 18px 4px 16px; box-shadow: 4px 5px 0 var(--ink);
+}
+aside[aria-label="Social Ecosystem Channels"] button,
+aside[aria-label="Social Ecosystem Channels"] a { border: 1.8px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+
+/* 11. Small life: float for doodles, wobble on icon hover */
+@keyframes doodle-float { 0%,100% { transform: translateY(0) rotate(-2deg);} 50% { transform: translateY(-6px) rotate(2deg);} }
+.doodle-float { animation: doodle-float 5s ease-in-out infinite; }
+@keyframes pop-in { from { opacity: 0; transform: translateY(14px) scale(.98);} to { opacity: 1; transform: none;} }
+main > section:first-child { animation: pop-in .5s ease-out both; }
+
+/* 12. Focus must always be visible (keyboard users) */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px dashed var(--accent); outline-offset: 3px;
+}
+
+/* 13. Respect "reduce motion" */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  h2.section-title::after { clip-path: none; }
+  h1 span.italic, .mentors-note-heading-line2 span { background-size: 100% 100%; }
+}
+
+/* 14. Fixes found in browser testing (29 Nov) */
+/* Telugu tagline was forced onto one line: clipped at laptop width and made the phone page slide sideways */
+.mentors-note-tagline,
+.mentors-note-tagline-highlight { white-space: normal !important; overflow-wrap: anywhere; }
+/* Floating social dock covered forms on phones; the same icons are in the footer */
+@media (max-width: 639px) {
+  aside[aria-label="Social Ecosystem Channels"] { display: none !important; }
+}
+
+/* 15. Scroll reveal + drawing animations (v2.1) */
+.reveal-ready:not(.reveal-in) { opacity: 0; }
+.reveal-ready.reveal-in { animation: reveal-pop .65s cubic-bezier(.2,.8,.2,1) backwards; }
+@keyframes reveal-pop { from { opacity: 0; transform: translateY(28px) rotate(-.8deg); } to { opacity: 1; transform: none; } }
+
+.draw { stroke-dasharray: 400; stroke-dashoffset: 400; animation: draw-on 1.5s .5s ease forwards; }
+@keyframes draw-on { to { stroke-dashoffset: 0; } }
+
+.doodle-arrow { display: inline-block; transform: rotate(8deg); }
+.enroll-note { font-family: var(--font-hand) !important; font-size: 1.5rem; line-height: 1; color: var(--accent); transform: rotate(-3deg); display: inline-flex; align-items: center; gap: .35rem; }
+.enroll-note .doodle-arrow { margin-top: .6rem; }
+
+.scribble-ul { position: relative; display: inline-block; }
+.scribble-ul-svg { position: absolute; left: 0; bottom: -.22em; width: 100%; height: .38em; overflow: visible; }
+
+.hero-doodles { position: relative; }
+.hero-doodles > .doodles-layer { position: absolute; inset: 0; z-index: 2; }
+
+/* playful wobble when hovering icon links and stat cards */
+@keyframes wobble { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-3deg) scale(1.03); } 75% { transform: rotate(3deg) scale(1.03); } }
+.stat-card:hover .stat-number { animation: wobble .5s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .draw { stroke-dashoffset: 0; }
+  .reveal-ready:not(.reveal-in) { opacity: 1; }
+}
+
+/* 16. Mid-size screens (1024-1279 px): keep the header on one line */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  header .btn-terracotta-pill { font-size: .95rem !important; padding: .3rem .7rem !important; }
+  .nav-links-wrapper { margin: 0 8px !important; gap: 8px !important; }
+}
+#site-main-header a[href^="tel:"] { white-space: nowrap; }
+.sticky.section-clean-parchment::before, .sticky.section-mottled-parchment::before { display: none; }
+
+/* Grids holding exactly two cards: two balanced columns, centred (no empty third slot) */
+@media (min-width: 1024px) {
+  main .grid.lg\:grid-cols-3:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 56rem; margin-inline: auto; }
+}
+
+/* Floating dock (label changed to "Floating Social Dock"): hide on phones, keep sketch outline */
+@media (max-width: 639px) { aside[aria-label="Floating Social Dock"] { display: none !important; } }
+aside[aria-label="Floating Social Dock"] a, aside[aria-label="Floating Social Dock"] button { border: 1.8px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+
+/* 17. One font system (29 Nov): Caveat = headings/nav/buttons, Kalam = short hand-written taglines,
+   Plus Jakarta Sans = everything you read. Playfair, Cinzel and monospace are retired from visible text. */
+.font-serif, .font-serif-header:not(h1):not(h2):not(h3), [class*="font-cinzel"] { font-family: 'Plus Jakarta Sans', sans-serif !important; }
+.font-serif.italic, .font-serif .italic, em.font-serif, p.font-serif.italic { font-family: var(--font-hand-body) !important; font-style: normal !important; font-weight: 400 !important; }
+h1 .font-serif, h1 .italic, h2 .font-serif, h2 .italic { font-family: var(--font-hand) !important; font-style: normal !important; font-weight: 700 !important; }
+.font-mono { font-family: 'Plus Jakarta Sans', sans-serif !important; letter-spacing: .04em; }
+
+h2.section-title.text-left::after { margin-left: 0; transform-origin: left center; }
+h1 span.italic, h1 span.text-\[\#8C3A27\] { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.about-top-heading-single-line { font-family: Caveat, cursive !important; font-weight: 700 !important; font-size: clamp(1.9rem, 3vw, 3.2rem) !important; }
+@media (min-width:640px) and (max-width:1279px) { aside[aria-label="Floating Social Dock"] { scale: 0.62; transform-origin: right center; } }
+
+/* ===== 18. One colour family (v3): paper, ink, terracotta. Gold is kept only on the dark header/footer bars. ===== */
+main [class*="border-[#C5A059"], main [class*="border-[#D4AF37"], main [class*="border-amber"] { border-color: var(--accent) !important; }
+main [class*="border-b-[#C5A059"] { border-bottom-color: var(--accent) !important; }
+main [class*="text-[#C5A059"], main [class*="text-[#D4AF37"], main [class*="text-amber"] { color: var(--accent) !important; }
+main [class*="bg-[#C5A059"], main [class*="bg-[#D4AF37"] { background-color: var(--accent) !important; }
+main [class*="decoration-[#C5A059"] { text-decoration-color: var(--accent) !important; }
+main [class*="via-[#C5A059"], main [class*="to-[#C5A059"], main [class*="from-[#C5A059"] { --tw-gradient-via: var(--accent); }
+.pillar-card, .pedagogical-card, .philosophy-card { background: #FFFDF8; background-image: none; }
+
+/* ===== 19. Effects and animations (v3) ===== */
+/* a) page enters with a soft slide when you change page */
+@keyframes page-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+main > div { animation: page-in .45s cubic-bezier(.2,.8,.2,1) both; }
+
+/* b) main heading is "written" from left to right */
+@keyframes write-in { from { clip-path: inset(-15% 100% -15% -6%); } to { clip-path: inset(-15% -6% -15% -6%); } }
+main h1 { animation: write-in 1s .15s cubic-bezier(.4,0,.2,1) both; }
+.eyebrow-badge { animation: badge-pop .6s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes badge-pop { from { opacity: 0; transform: scale(.7) rotate(-6deg); } to { opacity: 1; transform: none; } }
+
+/* c) cards in a row appear one after another */
+main .grid > .reveal-ready:nth-child(2) { animation-delay: .08s; }
+main .grid > .reveal-ready:nth-child(3) { animation-delay: .16s; }
+main .grid > .reveal-ready:nth-child(4) { animation-delay: .24s; }
+main .grid > .reveal-ready:nth-child(5) { animation-delay: .32s; }
+main .grid > .reveal-ready:nth-child(n+6) { animation-delay: .38s; }
+
+/* d) arrows and icons in buttons nudge on hover */
+.btn-terracotta-pill svg, .btn-terracotta-outline-pill svg { transition: transform .25s ease; }
+.btn-terracotta-pill:hover svg, .btn-terracotta-outline-pill:hover svg { transform: translateX(4px) rotate(-6deg); }
+
+/* e) social dock icons hop on hover */
+aside[aria-label="Floating Social Dock"] a { transition: transform .25s cubic-bezier(.3,1.6,.5,1); }
+aside[aria-label="Floating Social Dock"] a:hover { transform: translateX(-5px) scale(1.12) rotate(-6deg); }
+
+/* f) in-text links get a drawn underline on hover */
+main p a.underline, main li a.underline { text-decoration: none !important; background: linear-gradient(var(--accent), var(--accent)) 0 100% / 100% 2px no-repeat; transition: background-size .3s ease; }
+main p a.underline:hover, main li a.underline:hover { background-size: 100% 100%; color: #FFF8E7 !important; }
+
+/* g) reading progress line at the top, ink coloured (browsers that support scroll timelines) */
+@supports (animation-timeline: scroll()) {
+  @keyframes read-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  body::after { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 4px; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); z-index: 10000; pointer-events: none; animation: read-progress linear both; animation-timeline: scroll(root); }
+  /* wavy section breaks draw themselves as they scroll in */
+  @keyframes wave-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  .section-mottled-parchment + .section-mottled-parchment::before,
+  .section-mottled-parchment + .section-clean-parchment::before,
+  .section-clean-parchment + .section-mottled-parchment::before,
+  .section-clean-parchment + .section-clean-parchment::before { animation: wave-draw linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+}
+
+/* h) gentle idle float for the hand-drawn doodles */
+@keyframes doodle-float { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-6px) rotate(3deg); } }
+.doodles-layer > * { animation: doodle-float 5s ease-in-out infinite; }
+.doodles-layer > *:nth-child(2n) { animation-duration: 6.5s; animation-delay: -2s; }
+
+@media (prefers-reduced-motion: reduce) {
+  main > div, main h1, .eyebrow-badge, .doodles-layer > * { animation: none !important; }
+  body::after { display: none; }
+  .section-mottled-parchment + .section-mottled-parchment::before, .section-mottled-parchment + .section-clean-parchment::before,
+  .section-clean-parchment + .section-mottled-parchment::before, .section-clean-parchment + .section-clean-parchment::before { animation: none !important; clip-path: none; }
+}
+
+/* headings that carry the old serif class use the hand-written heading font like all others */
+main :is(h2,h3,h4,h5).font-serif:not(.doc-article-content *):not(.editorial-article-body *) { font-family: var(--font-hand) !important; font-weight: 700 !important; font-size: 1.45em; line-height: 1.15; }
+
+/* ===== 20. One colour family everywhere (v4): header, footer and leftovers follow the same paper / ink / terracotta set ===== */
+:root { --paper-gold: #F0DDB8; }
+/* gold on the dark bars becomes a soft paper tone (no more yellow gold) */
+#site-main-header [class*="text-[#D4AF37"], #site-main-header [class*="text-[#C5A059"], footer [class*="text-[#C5A059"], footer [class*="text-[#D4AF37"] { color: var(--paper-gold) !important; }
+#site-main-header [class*="border-[#D4AF37"], #site-main-header [class*="border-[#C5A059"], footer [class*="border-[#C5A059"] { border-color: rgba(240,221,184,.28) !important; }
+footer [class*="decoration-[#C5A059"] { text-decoration-color: rgba(240,221,184,.45) !important; }
+footer [class*="hover:text-[#C5A059"]:hover { color: #FFF8E7 !important; }
+/* any leftover orange / yellow progress colours use the terracotta */
+[class*="via-[#D97706]"] { background-image: none !important; background-color: var(--accent) !important; }
+[class*="from-[#6C1D18]"] { background-image: none !important; background-color: var(--accent) !important; }
+/* label text in forms: same ink as the rest */
+label[class*="text-[#61291B]"] { color: var(--ink) !important; }
+/* round white buttons (follow-us icons) use the cream paper */
+.bg-white { background-color: #FFFDF5 !important; }
+
+/* footer in the scribble look */
+footer { border-top: 4px dashed var(--accent) !important; background-image: radial-gradient(rgba(240,221,184,.05) 1px, transparent 1px); background-size: 18px 18px; }
+footer h4, footer h4.font-serif-header:not(h1):not(h2):not(h3) { font-family: var(--font-hand) !important; text-transform: none !important; letter-spacing: 0 !important; font-size: 1.5rem !important; font-weight: 700 !important; }
+footer a { transition: color .2s ease; }
+footer .border-t a { font-family: var(--font-hand) !important; font-size: 1.2rem !important; font-weight: 700 !important; position: relative; }
+footer .border-t a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 6px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 6'%3E%3Cpath d='M0 3 Q5 0 10 3 T20 3 T30 3 T40 3' fill='none' stroke='%23F0DDB8' stroke-width='1.4'/%3E%3C/svg%3E") repeat-x; background-size: 20px 6px; clip-path: inset(0 100% 0 0); transition: clip-path .35s ease; }
+footer .border-t a:hover::after { clip-path: inset(0 0 0 0); }
+footer a.rounded-full { transition: transform .25s cubic-bezier(.3,1.6,.5,1), background-color .2s; }
+footer a.rounded-full:hover { transform: translateY(-3px) rotate(-8deg) scale(1.1); }
+
+/* big numbers are written by hand too */
+.stat-number, .stat-number.font-serif-header:not(h1):not(h2):not(h3) { font-family: var(--font-hand) !important; font-weight: 700 !important; font-size: clamp(1.9rem, 8vw, 4.2rem) !important; line-height: 1; }
+.stat-card { transition: transform .3s cubic-bezier(.3,1.4,.5,1), box-shadow .3s; }
+.stat-card:hover { transform: translateY(-6px) rotate(-1.2deg); }
+
+/* ===== 21. More effects (v4) ===== */
+html { scroll-behavior: smooth; }
+::selection { background: rgba(255, 214, 102, .6); color: var(--ink); }
+/* the main call-to-action in the header gives a soft pulse every few seconds */
+@keyframes cta-ring { 0%, 70%, 100% { box-shadow: 0 0 0 0 rgba(140,58,39,0); } 80% { box-shadow: 0 0 0 7px rgba(140,58,39,.22); } 95% { box-shadow: 0 0 0 12px rgba(140,58,39,0); } }
+#site-main-header a.btn-terracotta-pill, #site-main-header button.btn-terracotta-pill { animation: cta-ring 5.5s ease-out 3s infinite; }
+/* portrait frame leans a little on hover, like a photo on a desk */
+.editorial-portrait-frame { transition: transform .4s cubic-bezier(.3,1.4,.5,1); }
+.editorial-portrait-frame:hover { transform: rotate(-1.5deg) translateY(-4px); }
+/* questions open with a soft drop */
+@keyframes faq-open { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+details[open] > :not(summary) { animation: faq-open .3s ease both; }
+details > summary { transition: color .2s; }
+details > summary:hover { color: var(--accent); }
+/* step and pillar cards: number wiggles when the card is hovered */
+.pillar-card:hover h3, main ol > li.card-parchment-3d:hover h3 { animation: wobble .6s ease; }
+/* eyebrow badges shimmer once when they scroll in */
+@keyframes badge-shine { from { background-position: -120% 0; } to { background-position: 220% 0; } }
+.eyebrow-badge { background: #FFF8E7 linear-gradient(100deg, transparent 30%, rgba(255,255,255,.8) 50%, transparent 70%) no-repeat -120% 0 / 60% 100% !important; animation: badge-pop .6s cubic-bezier(.3,1.6,.5,1) both, badge-shine 1.4s .8s ease 1 both; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  #site-main-header a.btn-terracotta-pill, #site-main-header button.btn-terracotta-pill, details[open] > :not(summary), .eyebrow-badge { animation: none !important; }
+  .stat-card:hover, .editorial-portrait-frame:hover { transform: none; }
+}
+
+/* no wavy break next to a sticky filter bar (it showed as half-hidden arcs under the bar) */
+section.sticky::before, section.sticky + section::before { display: none !important; }
+
+/* ===== 22. Filter bars, tags and chips in the hand-drawn style (v5) ===== */
+main section.sticky { background: #FFFDF5 !important; border-bottom: 2px dashed var(--ink-soft) !important; box-shadow: 0 6px 14px -10px rgba(42,30,24,.35); }
+/* filter pills */
+main section.sticky button.rounded-full.shrink-0:not([class^="p-1 "]) { font-family: var(--font-hand) !important; font-size: 18px !important; font-weight: 700 !important; letter-spacing: 0 !important; padding: 2px 14px !important; border: 2px solid var(--ink) !important; border-radius: 14px 5px 16px 5px / 5px 16px 5px 14px !important; background: #FFF8E7 !important; color: var(--ink) !important; box-shadow: 2px 2px 0 var(--ink); transition: transform .2s cubic-bezier(.3,1.6,.5,1), box-shadow .2s; }
+main section.sticky button.rounded-full.shrink-0:not([class^="p-1 "]):hover { transform: translate(-1px,-2px) rotate(-1.5deg); box-shadow: 3px 4px 0 var(--ink); }
+main section.sticky button.rounded-full.shrink-0[class*="bg-[#8C3A27]"]:not([class^="p-1 "]):not([class*="/"]) { background: var(--accent) !important; color: #FFF8E7 !important; }
+/* little arrow buttons and the counter badge */
+main section.sticky button[class^="p-1 "].rounded-full { border: 2px solid var(--ink) !important; background: #FFF8E7 !important; color: var(--ink) !important; }
+main section.sticky button[class^="p-1 "].rounded-full:hover { background: var(--accent) !important; color: #FFF8E7 !important; }
+main section.sticky div[class*="bg-[#8C3A27]/5"] { font-family: var(--font-hand) !important; font-size: 18px !important; font-weight: 700 !important; border: 2px dashed var(--accent) !important; border-radius: 14px 5px 16px 5px / 5px 16px 5px 14px !important; background: #FFF8E7 !important; }
+/* search box */
+main section.sticky input { border: 2px solid var(--ink) !important; border-radius: 14px 5px 16px 5px / 5px 16px 5px 14px !important; background: #FFFDF5 !important; font-family: var(--font-hand-body) !important; font-size: 14px !important; box-shadow: 2px 2px 0 var(--ink); }
+main section.sticky input:focus { outline: 2px dashed var(--accent); outline-offset: 2px; }
+/* the thin scroll line under the pills */
+main section.sticky *::-webkit-scrollbar { height: 5px; }
+main section.sticky *::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 4px; }
+main section.sticky *::-webkit-scrollbar-track { background: rgba(42,30,24,.08); }
+
+/* small tags on cards (category, test count, status) */
+main .card-parchment-3d span.font-serif.uppercase[class*="tracking"], main article span.font-serif.uppercase[class*="tracking"] { font-family: var(--font-hand) !important; text-transform: none !important; letter-spacing: .02em !important; font-size: 16px !important; font-weight: 700 !important; border: 2px solid var(--accent) !important; border-radius: 12px 4px 14px 4px / 4px 14px 4px 12px !important; background: #FFF8E7 !important; padding: 0 10px !important; line-height: 1.5; }
+main .card-parchment-3d span.font-serif[class*="rounded-lg"][class*="border-[#D5C3B0]"] { font-family: var(--font-hand) !important; font-size: 17px !important; font-weight: 700 !important; border: 2px solid var(--ink) !important; border-radius: 12px 4px 14px 4px / 4px 14px 4px 12px !important; background: #FFFDF5 !important; box-shadow: 2px 2px 0 var(--ink); }
+main .card-parchment-3d span.font-serif[class*="rounded-lg"][class*="border-[#D5C3B0]"] { white-space: nowrap; flex-shrink: 0; }
+main .btn-terracotta-pill.font-serif, main .btn-terracotta-outline-pill.font-serif { font-family: var(--font-hand) !important; font-size: 20px !important; letter-spacing: .03em !important; text-transform: uppercase; }
+main .card-parchment-3d span.font-mono { font-family: var(--font-hand) !important; font-size: 16px !important; font-weight: 700 !important; padding: 0 8px !important; border: 1.5px solid var(--ink) !important; border-radius: 10px 4px 12px 4px / 4px 12px 4px 10px !important; background: #FFF8E7 !important; color: var(--ink) !important; }
+
+/* ===== 23. Current Affairs and Resources follow the same paper as every other page (v6) ===== */
+/* big solid blocks used a slightly darker flat colour; they now show the same paper as other pages */
+main section[class*="bg-[#FAF6EE]"]:not(.sticky) { background: transparent !important; }
+main section[class*="bg-[#FAF6EE]"][class*="border-b"] { border-bottom-color: rgba(42,30,24,.15) !important; }
+/* the long syllabus tag above each article: two lines at most, so cards stay even */
+main .card-parchment-3d span.font-mono[class*="inline-flex"] { max-width: 78%; align-items: flex-start; }
+main .card-parchment-3d span.font-mono[class*="inline-flex"] > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.15; }
+main .card-parchment-3d .btn-terracotta-outline-pill { font-size: 18px !important; white-space: nowrap; padding-left: 12px !important; padding-right: 12px !important; }
+
+/* Resources folder cards: the solid red header becomes cream with ink text, like the Test Series cards */
+.card-parchment-3d [class*="from-[#6C1D18]"] { background: #FFF8E7 !important; background-image: none !important; color: var(--ink) !important; border-bottom: 2px dashed var(--ink-soft); }
+.card-parchment-3d [class*="from-[#6C1D18]"] .text-white, .card-parchment-3d [class*="from-[#6C1D18]"] [class*="text-[#F3EBD9]"], .card-parchment-3d [class*="from-[#6C1D18]"] [class*="text-[#FAF6EE]"], .card-parchment-3d [class*="from-[#6C1D18]"] h3, .card-parchment-3d [class*="from-[#6C1D18]"] h2 { color: var(--ink) !important; }
+.card-parchment-3d [class*="from-[#6C1D18]"] [class*="bg-white/15"] { background: #FFFDF5 !important; border: 2px solid var(--ink) !important; border-radius: 12px 4px 14px 4px / 4px 14px 4px 12px !important; }
+.card-parchment-3d [class*="from-[#6C1D18]"] [class*="bg-black/30"] { background: #FFFDF5 !important; color: var(--accent) !important; border: 2px solid var(--accent); font-family: var(--font-hand) !important; font-size: 16px !important; text-transform: none !important; letter-spacing: 0 !important; }
+.card-parchment-3d [class*="from-[#6C1D18]"] svg.w-36 { color: var(--accent) !important; opacity: .5; }
+.card-parchment-3d [class*="from-[#6C1D18]"] h3 { -webkit-text-fill-color: var(--ink); text-shadow: none; }
+/* page wrappers with their own near-white fill let the shared paper show instead */
+main > div[class*="bg-[#FFFDF8]"], main > div[class*="bg-[#FAF6EE]"], main > div[class*="bg-white"] { background: transparent !important; }
+
+/* ============================================================
+   24. CURRENT AFFAIRS FILTERS (v8 - one compact row)
+   ============================================================ */
+.ca-filters { background:#FFFDF5; border:2px solid var(--ink); border-radius:18px 14px 20px 12px / 14px 20px 12px 18px; box-shadow:3px 4px 0 rgba(42,30,24,.18); padding:12px 16px; display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; }
+.ca-search { display:flex; align-items:center; gap:8px; background:#fff; border:1.5px solid var(--ink); border-radius:14px 10px 16px 10px / 10px 16px 10px 14px; padding:6px 12px; flex:1 1 220px; color:var(--accent); }
+.ca-search input { border:0; outline:0; background:transparent; width:100%; font-family:var(--font-hand-body); font-size:15px; color:var(--ink); }
+.ca-select { display:inline-flex; align-items:center; gap:6px; flex:0 1 auto; }
+.ca-select > span { font-family:var(--font-hand); font-size:20px; font-weight:700; color:var(--accent); white-space:nowrap; }
+.ca-select select { font-family:var(--font-hand); font-size:18px; font-weight:700; color:var(--ink); background:#FFF8E7; border:1.5px solid var(--ink); border-radius:255px 14px 225px 14px / 14px 225px 14px 255px; padding:5px 12px; box-shadow:2px 2px 0 rgba(42,30,24,.2); cursor:pointer; max-width:210px; }
+.ca-result-count { font-family:var(--font-hand-body); font-size:15px; color:var(--ink); margin:0; display:inline-flex; align-items:center; gap:10px; }
+.ca-clear { display:inline-flex; align-items:center; gap:3px; font-family:var(--font-hand); font-size:18px; font-weight:700; color:var(--accent); background:none; border:0; text-decoration:underline wavy; text-underline-offset:4px; cursor:pointer; }
+.ca-month-heading { font-family:var(--font-hand) !important; font-size:clamp(1.8rem,3.2vw,2.6rem); font-weight:700; color:var(--ink); line-height:1.1; padding-bottom:6px; background:linear-gradient(90deg,var(--accent),var(--accent)) left bottom/90px 3px no-repeat; border-bottom:2px dashed rgba(42,30,24,.3); }
+.ca-subject-line { font-family:var(--font-hand-body); font-size:14px; color:var(--accent); margin:0; }
+@media (max-width:640px){ .ca-select{flex:1 1 100%;} .ca-select select{flex:1;max-width:none;} .ca-select > span{min-width:76px;} }
+
+/* ca-v8 */
+
+/* ============================================================
+   25. NO CUT-OFF WORDS (v8): titles, chips and names wrap instead of being clipped
+   ============================================================ */
+main h3[class*="line-clamp"], main h2[class*="line-clamp"] { display:block !important; -webkit-line-clamp:unset !important; overflow:visible !important; }
+main .truncate { white-space:normal !important; overflow:visible !important; text-overflow:clip !important; max-width:100% !important; overflow-wrap:anywhere; }
+@media (max-width:1023px){ .about-top-heading-single-line{ white-space:normal !important; line-height:1.15 !important; } }
+
+/* ============================================================
+   26. EVEN SPACING (v8): one rhythm for section padding on every page
+   hero = 4rem, every other section = 3.5rem (smaller on phones). Sticky bars untouched.
+   ============================================================ */
+main section.section-mottled-parchment:not(.sticky),
+main section.section-clean-parchment:not(.sticky),
+main section[class*="bg-[#FAF6EE]"]:not(.sticky) { padding-top:3.5rem; padding-bottom:3.5rem; }
+main section.section-mottled-parchment:first-of-type:not(.sticky) { padding-top:4rem; padding-bottom:4rem; }
+main section:first-of-type > div > h1, main section:first-of-type h1 { margin-bottom:12px; }
+@media (max-width:767px){
+  main section.section-mottled-parchment:not(.sticky),
+  main section.section-clean-parchment:not(.sticky),
+  main section[class*="bg-[#FAF6EE]"]:not(.sticky) { padding-top:2.5rem; padding-bottom:2.5rem; }
+  main section.section-mottled-parchment:first-of-type:not(.sticky) { padding-top:3rem; padding-bottom:3rem; }
+}
+
+/* 27. About heading: never cut off, wraps and balances at every width */
+.about-top-heading-single-line { white-space:normal !important; text-wrap:balance; line-height:1.15 !important; font-size:clamp(1.9rem, 3.2vw, 3rem) !important; max-width:100%; }
+
+/* 28. About fact boxes: number sized to fit its box */
+.about-stat.stat-number.font-serif-header:not(h1):not(h2):not(h3) { font-size:clamp(1.9rem, 3.2vw, 3rem) !important; line-height:1.1; overflow-wrap:normal; white-space:nowrap; }
+/* r1795948674 */
+/* r2 */
+
+/* 29. Programs: latest updates list */
+.programs-update + .programs-update { border-top:2px dashed rgba(42,30,24,.25); padding-top:12px; }
+.programs-update-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; color:var(--ink); }
+a.programs-update-row:hover .programs-update-text { color:var(--accent); text-decoration:underline wavy; text-underline-offset:4px; }
+.programs-update-text { font-family:var(--font-hand); font-size:clamp(1.15rem,2.2vw,1.45rem); font-weight:700; flex:1 1 240px; line-height:1.25; }
+.programs-update-date { font-family:var(--font-hand-body); font-size:14px; color:var(--accent); white-space:nowrap; }
+/* r3 */
+.programs-update-summary { flex:1 1 100%; margin:0; font-family:var(--font-hand-body); font-size:15px; line-height:1.5; color:var(--ink); font-weight:500; }
+/* r4 */
+
+/* ============================================================
+   30. CURRENT AFFAIRS ARTICLE PAGE (v9): hand-written headings, ink and terracotta
+   ============================================================ */
+main article h1, main article h1.font-serif { font-family:var(--font-hand) !important; font-weight:700 !important; color:var(--ink) !important; font-size:clamp(2.2rem,5vw,3.6rem) !important; line-height:1.1 !important; letter-spacing:0 !important; border-bottom:2px dashed rgba(42,30,24,.3) !important; }
+main article .editorial-article-body h2,
+main article .editorial-article-body h3,
+main article .editorial-article-body h4 { font-family:var(--font-hand) !important; font-weight:700 !important; color:var(--accent) !important; letter-spacing:0 !important; line-height:1.15 !important; border-bottom:2px dashed rgba(42,30,24,.25) !important; padding-bottom:6px; }
+main article .editorial-article-body h2 { font-size:clamp(2rem,3.6vw,2.6rem) !important; }
+main article .editorial-article-body h3 { font-size:clamp(1.7rem,3vw,2.1rem) !important; }
+main article .editorial-article-body h4 { font-size:1.5rem !important; }
+main article .editorial-article-body p,
+main article .editorial-article-body li { color:var(--ink) !important; font-weight:500 !important; }
+main article .editorial-article-body strong { color:var(--ink); font-weight:700; }
+main article .editorial-article-body li::marker { color:var(--accent); }
+main article .editorial-article-body a { color:var(--accent); text-decoration:underline wavy; text-underline-offset:4px; text-decoration-thickness:1px; }
+main article .editorial-article-body blockquote { border-left:4px solid var(--accent); background:#FFF8E7; border-radius:4px 14px 14px 4px; font-family:var(--font-hand-body); }
+main article .editorial-article-body img { border:2px solid var(--ink); border-radius:16px 12px 18px 12px / 12px 18px 12px 16px; box-shadow:3px 4px 0 rgba(42,30,24,.2); }
+main article .editorial-article-body table { border-collapse:collapse; }
+main article .editorial-article-body th, main article .editorial-article-body td { border:1.5px dashed rgba(42,30,24,.4); padding:8px 12px; }
+main article .editorial-article-body th { background:#FFF8E7; font-family:var(--font-hand); font-size:1.15rem; }
+main article div.rounded-3xl.shadow-xl { border:2px solid var(--ink) !important; box-shadow:4px 5px 0 rgba(42,30,24,.22) !important; border-radius:20px 14px 22px 14px / 14px 22px 14px 20px !important; }
+/* r5 */
+/* r6 */
+main article [class*="rounded-3xl"][class*="border-[#D5C3B0]"]:not(.shadow-xl) { background:#FFFDF5 !important; border:2px solid var(--ink) !important; border-radius:20px 14px 22px 14px / 14px 22px 14px 20px !important; box-shadow:3px 4px 0 rgba(42,30,24,.2) !important; }
+/* r7 */
+
+/* ===== 31. PYQ paper pages: calmer type sizes ===== */
+main .pyq-paper h2.pyq-paper-org { font-size: clamp(1.25rem, 2.2vw, 1.6rem) !important; letter-spacing: 0.06em; line-height: 1.2; }
+main .pyq-paper h1.pyq-paper-title { font-size: clamp(1.6rem, 3vw, 2.1rem) !important; line-height: 1.15; letter-spacing: 0.02em; }
+main .pyq-paper p[class*="text-lg"], main .pyq-paper div[class*="text-lg"] { font-size: 16px !important; line-height: 1.7 !important; }
+main .pyq-paper .pyq-answer-section-head { font-size: 1.15rem !important; }
+/* r31 */
+/* r32 */
+/* r36 */
+
+/* ===== 32. Wavy lines instead of straight rules (form headings, nav, month heading) ===== */
+.wavy-rule { border: 0 !important; padding-bottom: 14px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8' viewBox='0 0 24 8'%3E%3Cpath d='M0 4 Q6 -0.5 12 4 T24 4' fill='none' stroke='%238C3A27' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x left bottom / 24px 8px; }
+.wavy-rule-wide { padding-bottom: 20px !important; }
+.wavy-rule-top { border: 0 !important; padding-top: 18px !important; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8' viewBox='0 0 24 8'%3E%3Cpath d='M0 4 Q6 -0.5 12 4 T24 4' fill='none' stroke='%238C3A27' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x left top / 24px 8px; }
+.nav-link.nav-wavy { border: 0 !important; padding-bottom: 10px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8' viewBox='0 0 24 8'%3E%3Cpath d='M0 4 Q6 -0.5 12 4 T24 4' fill='none' stroke='%238C3A27' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x left bottom / 24px 8px; }
+.ca-month-heading { border-bottom: 0 !important; padding-bottom: 16px !important; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8' viewBox='0 0 24 8'%3E%3Cpath d='M0 4 Q6 -0.5 12 4 T24 4' fill='none' stroke='%238C3A27' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x left bottom / 24px 8px !important; }
+/* r37 */
+/* r38 */
+
+/* ===== 33. Article headings: bold/inline tags inside a heading keep the heading font ===== */
+.editorial-article-body :is(h1,h2,h3,h4,h5,h6) :is(strong,b,em,i,span,a,u) { font-family: inherit !important; font-weight: inherit !important; font-size: inherit !important; color: inherit; }
+.editorial-article-body p.article-leadin { font-weight: 500; margin-top: 1.2em; }
+.editorial-article-body h3 { font-size: clamp(1.7rem, 2.6vw, 2.1rem); }
+.editorial-article-body h4 { font-size: clamp(1.4rem, 2.1vw, 1.7rem); }
+/* r39 */
+/* r40 */
+
+.editorial-article-body :is(h1,h2,h3,h4,h5,h6) :is(strong,b,em,i,span,a,u) { color: inherit !important; font-style: normal !important; }
+main article .editorial-article-body h4 { font-size: 1.75rem !important; }
+main article .editorial-article-body h3 { font-size: clamp(1.9rem, 2.8vw, 2.3rem) !important; }
+.editorial-article-body p.article-leadin { font-weight: 500 !important; }
+/* r41 */
+/* r42 */
+
+/* ===== 34. Article tables and images in the scribble style ===== */
+main .editorial-article-body div:has(> div > table) {
+  border: 2px solid var(--ink) !important; border-radius: 16px 12px 18px 12px / 12px 18px 12px 16px !important;
+  box-shadow: 5px 6px 0 rgba(42,30,24,.85) !important; background: #FFFDF5 !important; overflow: hidden !important;
+  margin: 2rem 6px 2.25rem 0 !important; padding: 0 !important;
+}
+main .editorial-article-body div:has(> table) { border: 0 !important; box-shadow: none !important; border-radius: 0 !important; margin: 0 !important; padding: 0 !important; overflow-x: auto; background: transparent !important; }
+main .editorial-article-body table { width: 100%; border-collapse: collapse !important; border: 0 !important; margin: 0 !important; }
+main .editorial-article-body th, main .editorial-article-body td { border: 0 !important; border-bottom: 1.5px dashed rgba(42,30,24,.35) !important; border-right: 1.5px dashed rgba(42,30,24,.25) !important; padding: 12px 16px !important; vertical-align: top; }
+main .editorial-article-body th:last-child, main .editorial-article-body td:last-child { border-right: 0 !important; }
+main .editorial-article-body tr:last-child td { border-bottom: 0 !important; }
+main .editorial-article-body th { background: #F6EAD0 !important; border-bottom: 2px solid var(--ink) !important; font-family: var(--font-hand) !important; font-size: 1.35rem !important; font-weight: 700 !important; color: var(--accent) !important; line-height: 1.15; }
+main .editorial-article-body th * { font-family: inherit !important; font-size: inherit !important; font-weight: inherit !important; color: inherit !important; }
+main .editorial-article-body td { font-size: .98rem; font-weight: 500; color: var(--ink); background: transparent; }
+main .editorial-article-body tbody tr:nth-child(even) td { background: #FBF3E0; }
+main .editorial-article-body td:first-child { font-weight: 700; }
+main .editorial-article-body img {
+  display: block; margin-left: auto !important; margin-right: auto !important; max-width: 100%; height: auto;
+  background: #FFFDF5; padding: 7px; border: 2px solid var(--ink) !important;
+  border-radius: 16px 12px 18px 12px / 12px 18px 12px 16px !important;
+  box-shadow: 5px 6px 0 rgba(42,30,24,.85) !important;
+}
+main .editorial-article-body div:has(> img) { margin: 2.25rem 0 2.5rem !important; padding-right: 6px; }
+/* r43 */
+/* r44 */
+
+
+/* Seamless page: sections that painted their own colour now let the page paper show through,
+   so there is no hard colour line between sections (sticky toolbars keep their solid colour) */
+main section[class*="bg-[#FAF6EE]"]:not(.sticky),
+main section[class*="bg-[#FAF5EE]"]:not(.sticky) {
+  background-color: transparent !important;
 }

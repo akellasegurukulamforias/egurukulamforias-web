@@ -2,57 +2,255 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://egurukulamforias.com/</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/current-affairs</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/programs</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/test-series</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/about</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/contact</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/upsc-syllabus</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/ias-online-coaching</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/appsc-tgpsc-group-1-mentoring</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/cop31-in-antalya-why-the-climate-talks-stalled-and-what-comes-next</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/india-s-anaemia-burden-goes-beyond-iron</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/over-50-of-non-pregnant-non-lactating-women-anaemic</loc>
+    <lastmod>2026-11-27</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/constitutional-morality-and-the-practice-of-indian-democracy</loc>
+    <lastmod>2026-11-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/three-cyclones-23-days-why-the-bay-stirred</loc>
+    <lastmod>2026-11-25</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/the-physical-footprint-of-artificial-intelligence</loc>
+    <lastmod>2026-11-24</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/culture-and-peace-at-the-sco</loc>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/pli-at-five-from-factory-output-to-global-competitiveness</loc>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/india-s-blue-bond-test-from-ocean-finance-to-investor-confidence</loc>
+    <lastmod>2026-11-21</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/india-s-poverty-decline-gains-gaps-and-the-jobs-challenge</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/can-a-sunscreen-save-reservoir-water-nanotechnology-and-evaporation-control</loc>
+    <lastmod>2026-11-19</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/visakhapatnam-s-ai-hub-and-its-local-costs</loc>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/the-ai-data-centre-boom-and-its-costs</loc>
+    <lastmod>2026-11-17</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/when-himalayan-floods-outrun-warnings</loc>
+    <lastmod>2026-11-16</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/quad-summit-what-s-at-stake-in-the-indo-pacific</loc>
+    <lastmod>2026-11-15</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/lawa-s-solar-powered-community-tv-and-last-mile-governance-in-dantewada</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/india-s-tb-mortality-falls-38-as-the-burden-remains-high</loc>
+    <lastmod>2026-11-13</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/beyond-cash-how-affluent-investors-build-wealth</loc>
+    <lastmod>2026-11-11</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/animal-testing-and-the-shift-towards-human-relevant-science</loc>
+    <lastmod>2026-11-10</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/beyond-gdp-are-we-living-better</loc>
+    <lastmod>2026-11-07</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/demonetisation-beyond-the-cash-ban</loc>
+    <lastmod>2026-11-06</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/anaemia-in-india-the-limits-of-fortified-salt</loc>
+    <lastmod>2026-11-05</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/jaundice-the-yellow-signal</loc>
+    <lastmod>2026-11-04</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/celebrations-and-clean-air-balancing-rights</loc>
+    <lastmod>2026-11-03</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/india-s-csr-growing-funds-missing-participation</loc>
+    <lastmod>2026-11-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/typhoid-prevention-beyond-vaccination</loc>
+    <lastmod>2026-10-31</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/rbi-s-forex-measures-balancing-stability-and-hedging-costs</loc>
+    <lastmod>2026-10-30</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/centre-state-fiscal-relations-tax-sharing-grants-and-fiscal-autonomy</loc>
+    <lastmod>2026-10-29</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/india-us-oil-nexus-the-reliance-link</loc>
+    <lastmod>2026-10-28</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/emudhra-certificate-issue-larger-questions-over-digital-trust</loc>
+    <lastmod>2026-10-27</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://egurukulamforias.com/current-affairs/deficit-monsoon-widespread-impact</loc>
+    <lastmod>2026-10-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/current-affairs/solar-surge-grid-squeeze</loc>
@@ -452,19 +650,19 @@
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2016</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2016/mains</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2016/mains/general-studies</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
@@ -476,19 +674,19 @@
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2017</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2017/mains</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2017/mains/general-studies</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
@@ -500,19 +698,19 @@
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2018</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2018/mains</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2018/mains/general-studies</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
@@ -524,19 +722,19 @@
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2019</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2019/mains</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2019/mains/general-studies</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
@@ -548,19 +746,19 @@
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2020</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2020/mains</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2020/mains/general-studies</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
@@ -572,19 +770,19 @@
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2021</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2021/mains</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2021/mains/general-studies</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
@@ -596,19 +794,19 @@
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2022</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2022/mains</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2022/mains/general-studies</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
@@ -620,19 +818,19 @@
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2023</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2023/mains</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2023/mains/general-studies</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
@@ -644,19 +842,19 @@
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2024</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2024/mains</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2024/mains/general-studies</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
@@ -668,19 +866,19 @@
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2025</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2025/mains</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2025/mains/general-studies</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
@@ -692,19 +890,19 @@
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2026</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2026/mains</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://egurukulamforias.com/resources/pyqs/2026/mains/general-studies</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>

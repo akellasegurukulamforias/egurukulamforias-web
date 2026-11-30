@@ -1,18 +1,25 @@
 {
   "activePopup": {
-    "Headline": "APPSC Group 1 Mains Paper III - Constitution",
-    "Link": "",
+    "Headline": "New IAS GS Batch From December 10th",
+    "Details": "The new IAS General Studies batch begins on 10 December 2026, and admissions are open. The program includes online coaching, personal mentoring and regular tests, guided by Akella Raghavendra Sir. To join, call 88978 26108.",
     "Active": true,
-    "Date": "23/10/2026",
-    "Poster_Image_Link": "https://drive.google.com/thumbnail?id=17u6xiJ6_-Qv3PGKmwGAjcqedarptr84z&sz=w1200"
+    "Date": "29/11/2026",
+    "Poster_Image_Link": "https://drive.google.com/thumbnail?id=1zzxyoYDSH49bE1_8VewEczNKXzitatNh&sz=w1200"
   },
   "liveTicker": [
     {
-      "Headline": "APPSC Group 1 Mains Paper III - Constitution",
-      "Link": "",
+      "Headline": "Book an Appointment",
+      "Details": "",
       "Active": true,
-      "Date": "23/10/2026",
-      "Poster_Image_Link": "https://drive.google.com/thumbnail?id=17u6xiJ6_-Qv3PGKmwGAjcqedarptr84z&sz=w1200"
+      "Date": "29/11/2026",
+      "Poster_Image_Link": "https://drive.google.com/thumbnail?id=1qgJd3ziTZy0bDEv0sC-UOIHzmVO76oO3&sz=w1200"
+    },
+    {
+      "Headline": "New IAS GS Batch From December 10th",
+      "Details": "The new IAS General Studies batch begins on 10 December 2026, and admissions are open. The program includes online coaching, personal mentoring and regular tests, guided by Akella Raghavendra Sir. To join, call 88978 26108.",
+      "Active": true,
+      "Date": "29/11/2026",
+      "Poster_Image_Link": "https://drive.google.com/thumbnail?id=1zzxyoYDSH49bE1_8VewEczNKXzitatNh&sz=w1200"
     }
   ],
   "socialPlatforms": [
@@ -20,11 +27,11 @@
       "platform": "WhatsApp",
       "order": 1,
       "isDirect": true,
-      "directUrl": "https://whatsapp.com/channel/0029VbB3qcSE50UaECuWi520",
+      "directUrl": "https://whatsapp.com/channel/0029VbB3qcSE50UaECuWi52o",
       "channels": [
         {
           "name": "e-Gurukulam For IAS",
-          "url": "https://whatsapp.com/channel/0029VbB3qcSE50UaECuWi520"
+          "url": "https://whatsapp.com/channel/0029VbB3qcSE50UaECuWi52o"
         }
       ]
     },
@@ -154,5 +161,5 @@
     }
   ],
   "testSeries": [],
-  "syncedAt": "2026-10-23T07:24:53.629Z"
+  "syncedAt": "2026-11-30T12:39:10.800Z"
 }

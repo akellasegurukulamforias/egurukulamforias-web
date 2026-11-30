@@ -6,7 +6,8 @@ import PDFDocument from 'pdfkit';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import sharp from 'sharp';
+let sharp = null;
+try { sharp = (await import('sharp')).default; } catch (e) { /* PDFs still build without image optimisation */ }
 import { fileURLToPath } from 'url';
 import { parseDocument } from 'htmlparser2';
 import { cleanDocHtml } from '../src/utils/cleanDocHtml.js';
@@ -37,7 +38,7 @@ const FRAME_WIDTH = PAGE_WIDTH - 48; // 547.28
 const FRAME_HEIGHT = PAGE_HEIGHT - 28; // 813.89
 
 // Generator engine version - bumping invalidates prior cached PDFs
-const ENGINE_VERSION = 'v7-no-foundation-attribution';
+const ENGINE_VERSION = 'v9-cover';
 
 function calculateArticleHash(art) {
   const payload = JSON.stringify({
@@ -98,10 +99,9 @@ async function getCachedImageBuffer(url) {
     if (res.ok) {
       const arrayBuf = await res.arrayBuffer();
       const rawBuf = Buffer.from(arrayBuf);
-      const optimizedBuf = await sharp(rawBuf)
-        .resize({ width: 900, withoutEnlargement: true })
-        .jpeg({ quality: 85 })
-        .toBuffer();
+      const optimizedBuf = sharp
+        ? await sharp(rawBuf).resize({ width: 1100, withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer()
+        : rawBuf;
       fs.writeFileSync(cachePath, optimizedBuf);
       return optimizedBuf;
     }
@@ -112,701 +112,688 @@ async function getCachedImageBuffer(url) {
 }
 
 /**
- * Generate a single Current Affairs article PDF in original single-flow layout
+ * Generate a single Current Affairs article PDF - "magazine" layout
+ * (paper background, masthead, subject chips, big title, framed banner,
+ *  pull-quote brief, serif body, sketch-style rules, running header/footer)
  */
+
+// ---- Magazine palette (matches the website's scribble style) ----
+const INK = '#2A1E18';
+const ACCENT = '#8C3A27';
+const DEEP = '#6C1D18';
+const PAPER = '#FEFAF0';
+const PAPER_DEEP = '#F6EAD0';
+const MUTED = '#7A6B5D';
+const RULE = '#D8C7A8';
+
+// Layout for the magazine pages
+const M_LEFT = 58;
+const M_RIGHT = 58;
+const M_TOP = 74;
+const M_BOTTOM = 66;
+const M_WIDTH = PAGE_WIDTH - M_LEFT - M_RIGHT; // ~479
+
+// Standard PDF fonts only understand Western characters. Convert what we can, drop the rest
+// (so a stray symbol never shows up as garbage).
+const WINANSI_EXTRA = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ'.split(''));
+function pdfSafe(text) {
+  return String(text || '')
+    .replace(/शिल्पी/g, 'Shilpi')
+    .replace(/₹/g, 'Rs. ')
+    .replace(/[→⇒➜➡]/g, '->')
+    .replace(/[←]/g, '<-')
+    .replace(/≥/g, '>=')
+    .replace(/≤/g, '<=')
+    .replace(/≈/g, '~')
+    .replace(/[✓✔]/g, 'Yes')
+    .replace(/[     ]/g, ' ')
+    .replace(/[​-‍﻿]/g, '')
+    .replace(/\r/g, '')
+    .replace(/[\n\t]+/g, ' ')
+    .split('')
+    .filter((ch) => ch.charCodeAt(0) <= 0xFF || WINANSI_EXTRA.has(ch))
+    .join('');
+}
+
+function normForCompare(s) {
+  return pdfSafe(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
 export async function generateSingleArticlePdf(art, outputPath, brandingAssets) {
   const { logoBuf, portraitBuf } = brandingAssets;
-  const slug = art.slug || art.Slug || 'article';
 
   const doc = new PDFDocument({
     size: 'A4',
-    margins: { top: MARGIN_TOP, bottom: MARGIN_BOTTOM, left: MARGIN_LEFT, right: MARGIN_RIGHT },
+    margins: { top: M_TOP, bottom: M_BOTTOM, left: M_LEFT, right: M_RIGHT },
     bufferPages: true,
-    autoFirstPage: true
+    autoFirstPage: false,
+    info: {
+      Title: pdfSafe(art.Title || art.title || 'Current Affairs'),
+      Author: 'e-Gurukulam for IAS',
+      Subject: 'Daily UPSC Current Affairs Analysis'
+    }
   });
 
   const tempPath = `${outputPath}.tmp.${Date.now()}`;
   const writeStream = fs.createWriteStream(tempPath);
   doc.pipe(writeStream);
 
-  function ensureSpace(neededHeight) {
-    if (doc.y + neededHeight > PAGE_HEIGHT - MARGIN_BOTTOM) {
-      doc.addPage();
-      doc.y = MARGIN_TOP;
-      doc.x = MARGIN_LEFT;
+  // Paper background on every page
+  doc.on('pageAdded', () => {
+    doc.save();
+    doc.rect(0, 0, PAGE_WIDTH, PAGE_HEIGHT).fill(PAPER);
+    doc.restore();
+  });
+  doc.addPage();
+
+  const bottomLimit = () => PAGE_HEIGHT - M_BOTTOM;
+  function newPage() {
+    doc.addPage();
+    doc.x = M_LEFT;
+    doc.y = M_TOP;
+  }
+  function ensureSpace(h) {
+    if (doc.y + h > bottomLimit()) newPage();
+  }
+
+  function dashed(x1, y, x2, color = RULE, w = 0.8) {
+    doc.save().moveTo(x1, y).lineTo(x2, y).lineWidth(w).dash(3, { space: 3 }).strokeColor(color).stroke().undash().restore();
+  }
+  function wavy(x, y, width, color = ACCENT, amp = 1.8, step = 9) {
+    doc.save().lineWidth(1.4).strokeColor(color).lineCap('round');
+    doc.moveTo(x, y);
+    let cx = x;
+    let up = true;
+    while (cx < x + width) {
+      const nx = Math.min(cx + step, x + width);
+      doc.bezierCurveTo(cx + step / 3, y + (up ? -amp : amp), nx - step / 3, y + (up ? -amp : amp), nx, y);
+      cx = nx;
+      up = !up;
+    }
+    doc.stroke().restore();
+  }
+  function sketchBox(x, y, w, h, { fill = null, shadow = true, radius = 6, lineW = 1.1 } = {}) {
+    doc.save();
+    if (shadow) doc.roundedRect(x + 3, y + 3, w, h, radius).fill(INK);
+    doc.roundedRect(x, y, w, h, radius);
+    if (fill) doc.fillAndStroke(fill, INK); else doc.lineWidth(lineW).stroke(INK);
+    doc.lineWidth(lineW);
+    doc.restore();
+    if (fill) {
+      doc.save().roundedRect(x, y, w, h, radius).lineWidth(lineW).strokeColor(INK).stroke().restore();
     }
   }
 
   // ==========================================
-  // PAGE 1: ORIGINAL INTEGRATED ARTICLE HEADER
+  // PAGE 1: FULL-PHOTO COVER (Sir's portrait)
   // ==========================================
-
-  // Top Brand Accent Bar
-  doc.rect(MARGIN_LEFT, 20, CONTENT_WIDTH, 3.5).fill('#6C1D18');
-
-  // Logo on Left
-  if (logoBuf) {
-    doc.image(logoBuf, MARGIN_LEFT, 28, { width: 120 });
-  }
-
-  // Akella Raghavendra Sir Portrait & Caption on Right
-  if (portraitBuf) {
-    doc.image(portraitBuf, PAGE_WIDTH - MARGIN_RIGHT - 44, 26, { width: 44, height: 44 });
-    doc.rect(PAGE_WIDTH - MARGIN_RIGHT - 44, 26, 44, 44).lineWidth(0.5).strokeColor('#8C3A27').stroke();
-    doc.fontSize(7.5).font('Helvetica-Bold').fillColor('#6C1D18')
-       .text('Akella Raghavendra Sir', PAGE_WIDTH - MARGIN_RIGHT - 130, 72, { width: 130, align: 'right' });
-    doc.fontSize(6).font('Helvetica-Oblique').fillColor('#7A6B5D')
-       .text('Founder & Chief Mentor', PAGE_WIDTH - MARGIN_RIGHT - 130, 81, { width: 130, align: 'right' });
-  }
-
-  // Center Academy Title & Clickable Web Link
-  doc.fontSize(8.5).font('Helvetica-Bold').fillColor('#6C1D18')
-     .text("AKELLA RAGHAVENDRA'S e-GURUKULAM FOR IAS", 168, 36, { width: 255, align: 'center' });
-  doc.fontSize(7).font('Helvetica-Oblique').fillColor('#7A6B5D')
-     .text('Daily UPSC Current Affairs & In-Depth Editorial Analysis', 168, 48, { width: 255, align: 'center' });
-  doc.fontSize(6.5).font('Helvetica-Bold').fillColor('#8C3A27')
-     .text('www.egurukulamforias.com • Mentorship for Civil Services', 168, 59, {
-       width: 255,
-       align: 'center',
-       link: 'https://egurukulamforias.com/'
-     });
-
-  // Divider line
-  doc.moveTo(MARGIN_LEFT, 94).lineTo(PAGE_WIDTH - MARGIN_RIGHT, 94).lineWidth(0.75).strokeColor('#D5C3B0').stroke();
-
-  doc.y = 104;
-  doc.x = MARGIN_LEFT;
-
-  // Metadata badges: UPSC GS Category & Publication Date
-  const rawCat = art.Category || art.category || 'General Studies';
-  const category = rawCat.replace(/\r/g, '').replace(/[\n\t]+/g, ' • ').replace(/\s+/g, ' ').replace(/( •\s*)+$/, '').trim();
-  const date = (art.Date || art.date || '').replace(/\r/g, '').trim();
-
-  doc.fontSize(7.5).font('Helvetica-Bold').fillColor('#8C3A27');
-  if (category.length > 80) {
-    doc.text(`[ ${category.toUpperCase()} ]`, MARGIN_LEFT, doc.y, { width: CONTENT_WIDTH });
-    if (date) {
-      doc.moveDown(0.2);
-      doc.font('Helvetica-Bold').fillColor('#3D3028').text(`Publication Date: ${date}`, { width: CONTENT_WIDTH });
-    }
-  } else {
-    doc.text(`[ ${category.toUpperCase()} ]`, MARGIN_LEFT, doc.y, { continued: Boolean(date) });
-    if (date) {
-      doc.font('Helvetica-Bold').fillColor('#3D3028').text(`   |   Publication Date: ${date}`);
-    }
-  }
-
-  doc.moveDown(0.4);
-  doc.x = MARGIN_LEFT;
-
-  // Article Title
   const rawTitle = art.Title || art.title || 'Current Affairs Editorial';
-  const title = rawTitle.replace(/\r/g, '').replace(/[\n\t]+/g, ' ').trim();
-  doc.fontSize(16).font('Times-Bold').fillColor('#6C1D18')
-     .text(title, { lineGap: 3 });
-
-  doc.moveDown(0.4);
-  doc.x = MARGIN_LEFT;
-
-  // --- HERO BANNER IMAGE (IF PRESENT) ---
+  const title = pdfSafe(rawTitle).trim();
+  const date = pdfSafe(art.Date || art.date || '').trim();
   const rawBanner = art.Banner_Image || art.banner_image || art.Banner || art.banner || art.Image || art.image;
   const directBannerUrl = getDirectImageUrl(rawBanner);
-  if (directBannerUrl) {
-    const bannerBuf = await getCachedImageBuffer(directBannerUrl);
-    if (bannerBuf) {
-      try {
-        const metadata = await sharp(bannerBuf).metadata();
-        const imgAspect = (metadata.width && metadata.height) ? (metadata.width / metadata.height) : 2;
-        const bannerWidth = CONTENT_WIDTH;
-        const bannerHeight = Math.min(160, Math.round(bannerWidth / imgAspect));
+  const bannerBuf = directBannerUrl ? await getCachedImageBuffer(directBannerUrl) : null;
 
-        ensureSpace(bannerHeight + 15);
-        const startY = doc.y;
+  const GOLD = '#E8B25A';
+  const CREAM = '#F0DDB8';
+  const coverPhoto = brandingAssets.coverBuf || portraitBuf;
 
-        // Draw image
-        doc.image(bannerBuf, MARGIN_LEFT, startY, { width: bannerWidth, height: bannerHeight });
-        // Border outline
-        doc.rect(MARGIN_LEFT, startY, bannerWidth, bannerHeight).lineWidth(0.5).strokeColor('#D5C3B0').stroke();
-
-        doc.y = startY + bannerHeight + 10;
-        doc.x = MARGIN_LEFT;
-      } catch (e) {
-        // Fallback without banner if corrupt
-      }
-    }
+  // Subject chips from the GS syllabus lines
+  const catLines = pdfSafe((art.Category || art.category || '').replace(/\r/g, '').split(/\n+/).join('\u0001'))
+    .split('\u0001').map((x) => x.trim()).filter(Boolean);
+  const chipLabels = [];
+  for (const c of (catLines.length ? catLines : ['General Studies'])) {
+    let t = c.split(':')[0].replace(/\s+/g, ' ').toUpperCase();
+    if (t.length > 34) t = t.slice(0, 32).trim() + '...';
+    if (!chipLabels.includes(t)) chipLabels.push(t);
+    if (chipLabels.length === 3) break;
   }
 
-  // Executive Summary Box
-  const rawSummary = art.Short_Summary || art.short_summary || '';
-  const summary = rawSummary.replace(/\r/g, '').replace(/[\n\t]+/g, ' ').trim();
+  const coverBottomMargin = doc.page.margins.bottom;
+  doc.page.margins.bottom = 0; // stop text near the page edge from spilling onto a new page
+  if (coverPhoto) {
+    try {
+      doc.rect(0, 0, PAGE_WIDTH, PAGE_HEIGHT).fill('#1a120e');
+      doc.save().rect(0, 0, PAGE_WIDTH, PAGE_HEIGHT).clip();
+      doc.image(coverPhoto, 0, 0, { cover: [PAGE_WIDTH, PAGE_HEIGHT], align: 'center', valign: 'top' });
+      doc.restore();
+    } catch (e) {}
+  }
+  const gTop = doc.linearGradient(0, 0, 0, 210);
+  gTop.stop(0, '#1a120e', 0.95).stop(0.6, '#1a120e', 0.55).stop(1, '#1a120e', 0);
+  doc.rect(0, 0, PAGE_WIDTH, 210).fill(gTop);
+  const gBot = doc.linearGradient(0, PAGE_HEIGHT * 0.5, 0, PAGE_HEIGHT);
+  gBot.stop(0, '#1a120e', 0).stop(0.45, '#1a120e', 0.82).stop(1, '#1a120e', 0.97);
+  doc.rect(0, PAGE_HEIGHT * 0.5, PAGE_WIDTH, PAGE_HEIGHT * 0.5).fill(gBot);
+
+  // Masthead
+  doc.font('Times-Bold').fontSize(46);
+  const mA = 'e-Gurukulam ';
+  const wA = doc.widthOfString(mA);
+  doc.font('Times-BoldItalic').fontSize(38);
+  const wB = doc.widthOfString('for IAS');
+  const mx = (PAGE_WIDTH - wA - wB) / 2;
+  doc.font('Times-Bold').fontSize(46).fillColor(PAPER).text(mA, mx, 40, { lineBreak: false });
+  doc.font('Times-BoldItalic').fontSize(38).fillColor(GOLD).text('for IAS', mx + wA, 48, { lineBreak: false });
+  wavy((PAGE_WIDTH - 150) / 2, 98, 150, GOLD, 2.2);
+  doc.font('Helvetica-Bold').fontSize(8).fillColor(CREAM)
+     .text(`DAILY CURRENT AFFAIRS${date ? '   •   ' + date : ''}`, 0, 110, { width: PAGE_WIDTH, align: 'center', characterSpacing: 2.2, lineBreak: false });
+
+  // Frame (terracotta + dashed cream inner)
+  doc.save().roundedRect(14, 14, PAGE_WIDTH - 28, PAGE_HEIGHT - 28, 12).lineWidth(2.6).strokeColor(ACCENT).stroke().restore();
+  doc.save().roundedRect(21, 21, PAGE_WIDTH - 42, PAGE_HEIGHT - 42, 9).lineWidth(0.8).dash(2, { space: 3 }).strokeColor(CREAM).stroke().undash().restore();
+
+  // Tilted taped card with the article banner
+  if (bannerBuf) {
+    try {
+      const ix = PAGE_WIDTH - 232, iy = 470, iw = 170, ih = 108;
+      doc.save();
+      doc.rotate(-3, { origin: [PAGE_WIDTH - 120, 560] });
+      doc.roundedRect(ix + 4, iy + 4, iw + 16, ih + 28, 5).fill('#000000');
+      doc.roundedRect(ix, iy, iw + 16, ih + 28, 5).fill('#FFFDF5');
+      doc.save().rect(ix + 8, iy + 8, iw, ih).clip();
+      doc.image(bannerBuf, ix + 8, iy + 8, { cover: [iw, ih], align: 'center', valign: 'center' });
+      doc.restore();
+      doc.roundedRect(ix, iy, iw + 16, ih + 28, 5).lineWidth(1.2).strokeColor(INK).stroke();
+      doc.font('Times-Italic').fontSize(9.5).fillColor(INK).text('Today’s article', ix, iy + ih + 14, { width: iw + 16, align: 'center', lineBreak: false });
+      doc.save().rect(ix + iw / 2 - 18, iy - 9, 52, 18).fill(CREAM).restore();
+      doc.restore();
+    } catch (e) {}
+  }
+
+  // Title block anchored to the bottom (shrinks for long titles)
+  let tSize = 35;
+  let tH = 0;
+  for (; tSize >= 22; tSize -= 1.5) {
+    doc.font('Times-Bold').fontSize(tSize);
+    tH = doc.heightOfString(title, { width: PAGE_WIDTH - 88, lineGap: 2 });
+    if (tH <= tSize * 1.2 * 3) break;
+  }
+  const tY = 768 - tH;
+  const chipY = tY - 30;
+
+  doc.font('Times-BoldItalic').fontSize(21).fillColor(GOLD).text('Akella Raghavendra Sir', 44, Math.min(chipY - 100, 596), { lineBreak: false });
+  doc.font('Helvetica-Bold').fontSize(7.5).fillColor(CREAM)
+     .text('FOUNDER & CHIEF MENTOR', 44, Math.min(chipY - 100, 596) + 28, { characterSpacing: 1.4, lineBreak: false });
+  wavy(44, Math.min(chipY - 100, 596) + 54, 60, GOLD, 2);
+
+  doc.font('Helvetica-Bold').fontSize(8);
+  let chx = 44;
+  for (const label of chipLabels) {
+    const w = doc.widthOfString(label, { characterSpacing: 0.6 }) + 20;
+    if (chx + w > PAGE_WIDTH - 44) break;
+    doc.save().roundedRect(chx, chipY, w, 18, 9).fillAndStroke(PAPER_DEEP, ACCENT).restore();
+    doc.font('Helvetica-Bold').fontSize(8).fillColor(DEEP).text(label, chx + 10, chipY + 5.5, { characterSpacing: 0.6, lineBreak: false });
+    chx += w + 6;
+  }
+  doc.font('Times-Bold').fontSize(tSize).fillColor('#FFFFFF').text(title, 44, tY, { width: PAGE_WIDTH - 88, lineGap: 2 });
+  doc.font('Helvetica-Bold').fontSize(7.5).fillColor(CREAM)
+     .text("AKELLA RAGHAVENDRA'S e-GURUKULAM FOR IAS   •   egurukulamforias.com", 0, PAGE_HEIGHT - 40, { width: PAGE_WIDTH, align: 'center', characterSpacing: 0.9, lineBreak: false, link: 'https://egurukulamforias.com/' });
+
+  doc.page.margins.bottom = coverBottomMargin;
+
+  // ==========================================
+  // PAGE 2: ARTICLE OPENING (title + brief)
+  // ==========================================
+  newPage();
+  let y = M_TOP + 6;
+  doc.font('Helvetica-Bold').fontSize(7.5).fillColor(ACCENT)
+     .text(`TODAY'S ANALYSIS${date ? '   •   ' + date : ''}`, M_LEFT, y, { characterSpacing: 1.6, lineBreak: false });
+  y += 16;
+  doc.font('Times-Bold').fontSize(24).fillColor(INK);
+  const t2H = doc.heightOfString(title, { width: M_WIDTH, lineGap: 2 });
+  doc.text(title, M_LEFT, y, { width: M_WIDTH, lineGap: 2 });
+  y += t2H + 8;
+  wavy(M_LEFT, y, 110, ACCENT);
+  y += 20;
+
+  const summary = pdfSafe(art.Short_Summary || art.short_summary || '').trim();
   if (summary) {
-    ensureSpace(60);
-    const startY = doc.y;
-    doc.fontSize(8.5).font('Times-Italic');
-    const textHeight = doc.heightOfString(summary, { width: CONTENT_WIDTH - 24, lineGap: 2.5 });
-    const boxHeight = textHeight + 16;
-
-    doc.rect(MARGIN_LEFT, startY, CONTENT_WIDTH, boxHeight).fill('#FAF6EE');
-    doc.rect(MARGIN_LEFT, startY, 3.5, boxHeight).fill('#8C3A27');
-    doc.rect(MARGIN_LEFT, startY, CONTENT_WIDTH, boxHeight).lineWidth(0.5).strokeColor('#D5C3B0').stroke();
-
-    doc.fillColor('#3D3028').text(summary, MARGIN_LEFT + 12, startY + 8, { width: CONTENT_WIDTH - 24, lineGap: 2.5 });
-    doc.y = startY + boxHeight + 12;
-    doc.x = MARGIN_LEFT;
+    doc.font('Times-Italic').fontSize(12.5);
+    const sh = doc.heightOfString(summary, { width: M_WIDTH - 34, lineGap: 3.5 });
+    const boxH = sh + 46;
+    doc.rect(M_LEFT, y, M_WIDTH, boxH).fill(PAPER_DEEP);
+    doc.save().moveTo(M_LEFT + 1, y).lineTo(M_LEFT + 1, y + boxH).lineWidth(3).strokeColor(ACCENT).stroke().restore();
+    doc.font('Times-Bold').fontSize(46).fillColor(ACCENT).text('“', M_LEFT + 12, y - 4, { lineBreak: false });
+    doc.font('Helvetica-Bold').fontSize(7).fillColor(ACCENT)
+       .text('THE BRIEF', M_LEFT + 48, y + 12, { characterSpacing: 1.6, lineBreak: false });
+    doc.font('Times-Italic').fontSize(12.5).fillColor(INK)
+       .text(summary, M_LEFT + 22, y + 30, { width: M_WIDTH - 34, lineGap: 3.5 });
+    y += boxH + 22;
   }
+  doc.x = M_LEFT;
+  doc.y = y;
 
-  // --- 2. ARTICLE CONTENT PARSER (Begins directly on Page 1) ---
+  // ==========================================
+  // ARTICLE BODY
+  // ==========================================
   const rawHtml = art.Full_Content || art.full_content || art.Article_HTML || '';
   const processedHtml = cleanDocHtml(rawHtml);
   const parsedDom = parseDocument(processedHtml);
+  const titleNorm = normForCompare(title);
 
-  // Helper to extract inline tokens (plain text, bold, italic, links)
   function extractInlineTokens(node, inherited = {}) {
     let tokens = [];
-
     if (node.type === 'text') {
-      let text = node.data;
-      if (text) {
-        // Normalize Unicode punctuation, Rupee symbol, and known non-Latin terms for PDF WinAnsi standard font compatibility
-        text = text
-          .replace(/शिल्पी/g, 'Shilpi')  // Devanagari transliteration
-          .replace(/\u20B9/g, 'Rs. ')    // Indian Rupee Symbol
-          .replace(/\u00A0/g, ' ')       // Non-breaking space
-          .replace(/\u200B/g, '')        // Zero-width space
-          .replace(/\r/g, '')            // Carriage returns
-          .replace(/[\n\t]+/g, ' ');     // Collapse newlines inside inline text
-        tokens.push({
-          text,
-          ...inherited
-        });
-      }
+      const text = pdfSafe(node.data);
+      if (text) tokens.push({ text, ...inherited });
       return tokens;
     }
-
     if (node.type === 'tag') {
       const name = node.name.toLowerCase();
-      let currentStyle = { ...inherited };
-
-      if (name === 'strong' || name === 'b') currentStyle.bold = true;
-      if (name === 'em' || name === 'i') currentStyle.italic = true;
+      const style = { ...inherited };
+      const inline = (node.attribs && node.attribs.style) || '';
+      if (name === 'strong' || name === 'b' || /font-weight\s*:\s*(bold|[6-9]00)/i.test(inline)) style.bold = true;
+      if (name === 'em' || name === 'i' || /font-style\s*:\s*italic/i.test(inline)) style.italic = true;
+      if (name === 'br') { tokens.push({ text: ' ', ...inherited }); return tokens; }
       if (name === 'a') {
         let href = (node.attribs && node.attribs.href) || '';
         if (href.startsWith('/')) href = 'https://egurukulamforias.com' + href;
-        currentStyle.link = href;
-        currentStyle.underline = true;
+        if (/^https?:|^mailto:|^tel:/i.test(href)) { style.link = href; style.underline = true; }
       }
-
       if (Array.isArray(node.children)) {
-        for (const child of node.children) {
-          tokens = tokens.concat(extractInlineTokens(child, currentStyle));
-        }
+        for (const child of node.children) tokens = tokens.concat(extractInlineTokens(child, style));
       }
     }
-
     return tokens;
   }
 
-  // Render inline tokens into a paragraph or heading with strict horizontal anchor protection
-  function renderInlineTokens(tokens, options = {}) {
-    if (!tokens || tokens.length === 0) return;
-
-    const validTokens = [];
-    for (const t of tokens) {
-      if (t.text) validTokens.push(t);
+  // FIX: the source HTML wraps whole paragraphs in <strong>. If every word is bold, nothing
+  // is really being emphasised, so show normal weight and keep emphasis for real highlights.
+  function normaliseWeight(tokens) {
+    const real = tokens.filter((t) => t.text.trim());
+    if (real.length && real.every((t) => t.bold)) {
+      return tokens.map((t) => ({ ...t, bold: false }));
     }
-    if (validTokens.length === 0) return;
-
-    const baseFont = options.font || 'Helvetica';
-    const boldFont = options.boldFont || 'Helvetica-Bold';
-    const italicFont = options.italicFont || 'Helvetica-Oblique';
-    const boldItalicFont = options.boldItalicFont || 'Helvetica-BoldOblique';
-    const defaultColor = options.color || '#2C221E';
-    const linkColor = '#8C3A27';
-    const fontSize = options.fontSize || 10;
-    const lineGap = options.lineGap !== undefined ? options.lineGap : 2.5;
-    const width = options.width || CONTENT_WIDTH;
-    const startX = options.x !== undefined ? options.x : MARGIN_LEFT;
-
-    doc.fontSize(fontSize);
-    doc.x = startX;
-
-    for (let i = 0; i < validTokens.length; i++) {
-      const t = validTokens[i];
-      const isLast = i === validTokens.length - 1;
-
-      let chosenFont = baseFont;
-      if (t.bold && t.italic) chosenFont = boldItalicFont;
-      else if (t.bold) chosenFont = boldFont;
-      else if (t.italic) chosenFont = italicFont;
-
-      doc.font(chosenFont);
-
-      if (t.link) {
-        doc.fillColor(linkColor);
-      } else {
-        doc.fillColor(t.color || defaultColor);
-      }
-
-      if (i === 0) {
-        doc.text(t.text, startX, doc.y, {
-          continued: !isLast,
-          link: t.link || undefined,
-          underline: Boolean(t.underline),
-          lineGap: lineGap,
-          width: width
-        });
-      } else {
-        doc.text(t.text, {
-          continued: !isLast,
-          link: t.link || undefined,
-          underline: Boolean(t.underline),
-          lineGap: lineGap,
-          width: width
-        });
-      }
-    }
-
-    // Always reset doc.x to MARGIN_LEFT after rendering inline tokens
-    doc.x = MARGIN_LEFT;
-
-    if (options.moveDown !== undefined) {
-      doc.moveDown(options.moveDown);
-    } else {
-      doc.moveDown(0.35);
-    }
-    doc.x = MARGIN_LEFT;
+    return tokens;
   }
 
-  // Render multi-page table with header repetition and strict margin reset
+  function tidy(tokens) {
+    // merge, trim edges, drop empty
+    const out = [];
+    for (const t of tokens) {
+      if (!t.text) continue;
+      out.push({ ...t });
+    }
+    if (out.length) out[0].text = out[0].text.replace(/^\s+/, '');
+    if (out.length) out[out.length - 1].text = out[out.length - 1].text.replace(/\s+$/, '');
+    return out.filter((t) => t.text);
+  }
+
+  function plainText(tokens) { return tokens.map((t) => t.text).join('').trim(); }
+
+  function renderInlineTokens(tokens, o = {}) {
+    const valid = tokens.filter((t) => t.text);
+    if (!valid.length) return;
+    const font = o.font || 'Times-Roman';
+    const boldFont = o.boldFont || 'Times-Bold';
+    const italicFont = o.italicFont || 'Times-Italic';
+    const boldItalicFont = o.boldItalicFont || 'Times-BoldItalic';
+    const size = o.fontSize || 10.8;
+    const lineGap = o.lineGap !== undefined ? o.lineGap : 3.2;
+    const width = o.width || M_WIDTH;
+    const x = o.x !== undefined ? o.x : M_LEFT;
+    doc.fontSize(size);
+    doc.x = x;
+    for (let i = 0; i < valid.length; i++) {
+      const t = valid[i];
+      const last = i === valid.length - 1;
+      let f = font;
+      if (t.bold && t.italic) f = boldItalicFont; else if (t.bold) f = boldFont; else if (t.italic) f = italicFont;
+      doc.font(f).fillColor(t.link ? ACCENT : (t.color || o.color || INK));
+      const opts = { continued: !last, link: t.link || undefined, underline: Boolean(t.underline), lineGap, width, align: o.align || 'left' };
+      if (i === 0) doc.text(t.text, x, doc.y, opts); else doc.text(t.text, opts);
+    }
+    doc.x = M_LEFT;
+    doc.moveDown(o.moveDown !== undefined ? o.moveDown : 0.55);
+    doc.x = M_LEFT;
+  }
+
+  function estimateHeight(tokens, size, width, lineGap, font = 'Times-Roman') {
+    doc.font(font).fontSize(size);
+    return doc.heightOfString(plainText(tokens), { width, lineGap });
+  }
+
+  let firstParagraph = true;
+  let sectionNo = 0;
+  let skippedTitle = false;
+
+  function isHeadingLike(tokens) {
+    const t = plainText(tokens);
+    if (!t) return false;
+    if (t.length > 95) return false;
+    if (/[:;,]$/.test(t)) return false;      // lead-in sentence, not a heading
+    if (/\.$/.test(t) && t.split(' ').length > 8) return false;
+    return true;
+  }
+
+  function renderHeading(tokens, level) {
+    const text = plainText(tokens);
+    if (!text) return;
+    // FIX: article title repeated as a heading at the top of the body
+    if (!skippedTitle && level <= 2) {
+      const n = normForCompare(text);
+      if (n && (n === titleNorm || titleNorm.startsWith(n) || n.startsWith(titleNorm))) { skippedTitle = true; return; }
+    }
+    skippedTitle = true;
+    const plain = tokens.map((t) => ({ ...t, bold: false, italic: false, color: undefined }));
+    if (level <= 2) {
+      sectionNo += 1;
+      doc.font('Times-Bold').fontSize(17);
+      const h = doc.heightOfString(text, { width: M_WIDTH, lineGap: 2 });
+      ensureSpace(h + 70);
+      doc.moveDown(0.7);
+      const y0 = doc.y;
+      doc.rect(M_LEFT, y0, 26, 3).fill(ACCENT);
+      doc.y = y0 + 9;
+      renderInlineTokens(plain, { x: M_LEFT, fontSize: 17, font: 'Times-Bold', boldFont: 'Times-Bold', color: INK, lineGap: 2, moveDown: 0.15 });
+      wavy(M_LEFT, doc.y + 2, Math.min(90, M_WIDTH), RULE, 1.3, 8);
+      doc.y += 10;
+      doc.x = M_LEFT;
+    } else {
+      doc.font('Times-BoldItalic').fontSize(13);
+      const h = doc.heightOfString(text, { width: M_WIDTH, lineGap: 2 });
+      ensureSpace(h + 55);
+      doc.moveDown(0.45);
+      renderInlineTokens(plain, { x: M_LEFT, fontSize: 13, font: 'Times-BoldItalic', boldFont: 'Times-BoldItalic', color: ACCENT, lineGap: 2, moveDown: 0.3 });
+    }
+  }
+
+  function renderParagraph(node) {
+    const cls = (node.attribs && node.attribs.class) || '';
+    let tokens = tidy(normaliseWeight(extractInlineTokens(node)));
+    if (!tokens.length) return;
+    const text = plainText(tokens);
+
+    // GS paper tag lines -> small terracotta label
+    if (cls.includes('gs-paper-line')) {
+      ensureSpace(18);
+      renderInlineTokens(tokens.map((t) => ({ ...t, bold: true })), { fontSize: 8, font: 'Helvetica-Bold', boldFont: 'Helvetica-Bold', color: ACCENT, lineGap: 1.5, moveDown: 0.4 });
+      return;
+    }
+
+    // Short bold-only line that looks like a heading
+    const allBoldOrig = tidy(extractInlineTokens(node)).every((t) => t.bold);
+    if (allBoldOrig && isHeadingLike(tokens) && text.length < 70 && !/[.?!]$/.test(text)) {
+      renderHeading(tokens, 3);
+      return;
+    }
+
+    const h = estimateHeight(tokens, 10.8, M_WIDTH, 3.2);
+    ensureSpace(Math.min(h, 60) + 6);
+
+    if (firstParagraph) {
+      firstParagraph = false;
+      // magazine opening: first few words in terracotta small-caps style
+      const words = text.split(' ');
+      const leadN = Math.min(3, words.length);
+      const lead = words.slice(0, leadN).join(' ');
+      if (tokens[0] && tokens[0].text.startsWith(lead)) {
+        const rest = tokens[0].text.slice(lead.length);
+        tokens = [{ ...tokens[0], text: lead.toUpperCase(), bold: true, color: ACCENT }, { ...tokens[0], text: rest }, ...tokens.slice(1)];
+      }
+    }
+    renderInlineTokens(tokens, { fontSize: 10.8, lineGap: 3.2, moveDown: 0.6 });
+  }
+
+  function renderListItem(tokens, prefix) {
+    tokens = tidy(normaliseWeight(tokens));
+    if (!tokens.length) return;
+    const h = estimateHeight(tokens, 10.6, M_WIDTH - 22, 3);
+    ensureSpace(Math.min(h, 40) + 4);
+    const startY = doc.y;
+    if (prefix === '•') {
+      doc.save().circle(M_LEFT + 7, startY + 5.4, 2).fill(ACCENT).restore();
+    } else {
+      doc.font('Times-Bold').fontSize(10.6).fillColor(ACCENT).text(prefix, M_LEFT, startY, { width: 18, lineBreak: false });
+    }
+    doc.y = startY;
+    renderInlineTokens(tokens, { x: M_LEFT + 22, fontSize: 10.6, lineGap: 3, moveDown: 0.3, width: M_WIDTH - 22 });
+  }
+
+  function renderBlockquote(node) {
+    const tokens = tidy(normaliseWeight(extractInlineTokens(node)));
+    if (!tokens.length) return;
+    const text = plainText(tokens);
+    doc.font('Times-Italic').fontSize(12.5);
+    const h = doc.heightOfString(text, { width: M_WIDTH - 40, lineGap: 3.5 });
+    ensureSpace(h + 40);
+    doc.moveDown(0.3);
+    const y0 = doc.y;
+    doc.save().moveTo(M_LEFT + 4, y0).lineTo(M_LEFT + 4, y0 + h + 6).lineWidth(2.4).strokeColor(ACCENT).stroke().restore();
+    doc.y = y0 + 2;
+    renderInlineTokens(tokens.map((t) => ({ ...t, italic: true })), { x: M_LEFT + 22, fontSize: 12.5, font: 'Times-Italic', color: DEEP, lineGap: 3.5, moveDown: 0.9, width: M_WIDTH - 40 });
+  }
+
   function renderTable(tableNode) {
     const rows = [];
-    function findRows(n) {
+    (function find(n) {
       if (!n) return;
       if (n.type === 'tag' && n.name === 'tr') {
         const cells = [];
-        if (Array.isArray(n.children)) {
-          for (const c of n.children) {
-            if (c.type === 'tag' && (c.name === 'td' || c.name === 'th')) {
-              cells.push({
-                isHeader: c.name === 'th',
-                tokens: extractInlineTokens(c)
-              });
-            }
+        for (const c of n.children || []) {
+          if (c.type === 'tag' && (c.name === 'td' || c.name === 'th')) {
+            cells.push({ isHeader: c.name === 'th', tokens: tidy(normaliseWeight(extractInlineTokens(c))) });
           }
         }
-        if (cells.length > 0) rows.push(cells);
+        if (cells.length) rows.push(cells);
         return;
       }
-      if (Array.isArray(n.children)) n.children.forEach(findRows);
-    }
-    findRows(tableNode);
+      (n.children || []).forEach(find);
+    })(tableNode);
+    if (!rows.length) return;
 
-    if (rows.length === 0) return;
+    const colCount = Math.max(...rows.map((r) => r.length));
+    const headerRow = rows[0].some((c) => c.isHeader) ? rows[0] : null;
+    const lens = new Array(colCount).fill(0);
+    for (const r of rows) r.forEach((c, i) => { lens[i] = Math.max(lens[i], plainText(c.tokens).length); });
+    let widths = lens.map((l) => Math.max(10, Math.sqrt(Math.max(1, l))));
+    const tw = widths.reduce((a, b) => a + b, 0);
+    widths = widths.map((w) => (w / tw) * M_WIDTH);
+    const minW = Math.min(60, M_WIDTH / colCount);
+    widths = widths.map((w) => Math.max(minW, w));
+    const nt = widths.reduce((a, b) => a + b, 0);
+    widths = widths.map((w) => (w / nt) * M_WIDTH);
 
-    const colCount = Math.max(...rows.map(r => r.length));
-    if (colCount === 0) return;
-
-    // Header row identification
-    const headerRow = rows[0].some(c => c.isHeader) ? rows[0] : null;
-
-    // Proportional column width calculation based on maximum text length
-    const colLengths = new Array(colCount).fill(0);
-    for (const r of rows) {
-      for (let c = 0; c < r.length; c++) {
-        const len = r[c].tokens.map(t => t.text).join('').trim().length;
-        if (len > colLengths[c]) colLengths[c] = len;
-      }
-    }
-
-    const colWeights = colLengths.map(l => Math.max(12, Math.sqrt(Math.max(1, l))));
-    const totalWeight = colWeights.reduce((a, b) => a + b, 0);
-    let colWidths = colWeights.map(w => (w / totalWeight) * CONTENT_WIDTH);
-
-    const minColWidth = Math.min(65, CONTENT_WIDTH / colCount);
-    colWidths = colWidths.map(w => Math.max(minColWidth, w));
-    const normalizedTotal = colWidths.reduce((a, b) => a + b, 0);
-    colWidths = colWidths.map(w => (w / normalizedTotal) * CONTENT_WIDTH);
-
-    function drawSingleRow(row, isHeader, bgCol) {
-      let maxCellHeight = 16;
-      doc.fontSize(isHeader ? 8 : 7.5).font(isHeader ? 'Helvetica-Bold' : 'Helvetica');
-
-      for (let c = 0; c < row.length; c++) {
-        const cellText = row[c].tokens.map(t => t.text).join('');
-        const h = doc.heightOfString(cellText, { width: colWidths[c] - 8, lineGap: 1.5 });
-        if (h + 8 > maxCellHeight) maxCellHeight = h + 8;
-      }
-
-      const startY = doc.y;
-      doc.rect(MARGIN_LEFT, startY, CONTENT_WIDTH, maxCellHeight).fill(bgCol);
-      doc.rect(MARGIN_LEFT, startY, CONTENT_WIDTH, maxCellHeight).lineWidth(0.5).strokeColor('#D5C3B0').stroke();
-
-      for (let c = 0; c < row.length; c++) {
-        const cell = row[c];
-        const cellX = MARGIN_LEFT + colWidths.slice(0, c).reduce((a, b) => a + b, 0);
-
-        if (c > 0) {
-          doc.moveTo(cellX, startY).lineTo(cellX, startY + maxCellHeight).lineWidth(0.5).strokeColor('#E0D5C7').stroke();
-        }
-
-        doc.y = startY + 4;
-        doc.x = cellX + 4;
-        renderInlineTokens(cell.tokens, {
-          x: cellX + 4,
-          fontSize: isHeader ? 8 : 7.5,
-          font: isHeader ? 'Helvetica-Bold' : 'Helvetica',
-          boldFont: 'Helvetica-Bold',
-          color: isHeader ? '#6C1D18' : '#2C221E',
-          width: colWidths[c] - 8,
-          lineGap: 1.5,
-          moveDown: 0
+    const FS = 8.6;
+    const rowHeight = (row, isHeader) => {
+      let mh = 18;
+      doc.font(isHeader ? 'Helvetica-Bold' : 'Helvetica').fontSize(FS);
+      row.forEach((c, i) => {
+        const h = doc.heightOfString(plainText(c.tokens), { width: widths[i] - 12, lineGap: 1.8 });
+        mh = Math.max(mh, h + 12);
+      });
+      return mh;
+    };
+    const drawRow = (row, isHeader, idx) => {
+      const rh = rowHeight(row, isHeader);
+      const y0 = doc.y;
+      doc.rect(M_LEFT, y0, M_WIDTH, rh).fill(isHeader ? INK : (idx % 2 ? '#FBF3E0' : '#FFFDF5'));
+      doc.save().rect(M_LEFT, y0, M_WIDTH, rh).lineWidth(0.5).strokeColor(RULE).stroke().restore();
+      let xx = M_LEFT;
+      row.forEach((c, i) => {
+        if (i > 0) doc.save().moveTo(xx, y0).lineTo(xx, y0 + rh).lineWidth(0.5).strokeColor(RULE).stroke().restore();
+        doc.y = y0 + 6;
+        renderInlineTokens(c.tokens.map((t) => (isHeader ? { ...t, color: PAPER } : t)), {
+          x: xx + 6, fontSize: FS, font: isHeader ? 'Helvetica-Bold' : 'Helvetica', boldFont: 'Helvetica-Bold',
+          italicFont: 'Helvetica-Oblique', color: INK, width: widths[i] - 12, lineGap: 1.8, moveDown: 0
         });
+        xx += widths[i];
+      });
+      doc.y = y0 + rh;
+      doc.x = M_LEFT;
+    };
+
+    doc.moveDown(0.4);
+    rows.forEach((row, idx) => {
+      const isHeader = idx === 0 && Boolean(headerRow);
+      const rh = rowHeight(row, isHeader);
+      if (doc.y + rh > bottomLimit()) {
+        newPage();
+        if (headerRow && idx > 0) drawRow(headerRow, true, 0);
       }
-
-      doc.y = startY + maxCellHeight;
-      doc.x = MARGIN_LEFT;
-      return maxCellHeight;
-    }
-
-    doc.moveDown(0.35);
-
-    for (let rIdx = 0; rIdx < rows.length; rIdx++) {
-      const row = rows[rIdx];
-      const isHeader = rIdx === 0 && row.some(c => c.isHeader);
-
-      let rowH = 16;
-      doc.fontSize(isHeader ? 8 : 7.5).font(isHeader ? 'Helvetica-Bold' : 'Helvetica');
-      for (let c = 0; c < row.length; c++) {
-        const cellText = row[c].tokens.map(t => t.text).join('');
-        const h = doc.heightOfString(cellText, { width: colWidths[c] - 8, lineGap: 1.5 });
-        if (h + 8 > rowH) rowH = h + 8;
-      }
-
-      // Check page break and repeat header on new page
-      if (doc.y + rowH > PAGE_HEIGHT - MARGIN_BOTTOM) {
-        doc.addPage();
-        doc.y = MARGIN_TOP;
-        doc.x = MARGIN_LEFT;
-        if (headerRow && rIdx > 0) {
-          drawSingleRow(headerRow, true, '#FAF6EE');
-        }
-      }
-
-      const bgCol = isHeader ? '#FAF6EE' : (rIdx % 2 === 0 ? '#FFFFFF' : '#FAF8F5');
-      drawSingleRow(row, isHeader, bgCol);
-    }
-
-    doc.moveDown(0.45);
-    doc.x = MARGIN_LEFT;
+      drawRow(row, isHeader, idx);
+    });
+    doc.moveDown(0.8);
+    doc.x = M_LEFT;
   }
 
-  // Recursive DOM Node Processor
+  async function renderImage(node) {
+    const src = node.attribs && node.attribs.src;
+    if (!src) return;
+    const buf = await getCachedImageBuffer(getDirectImageUrl(src) || src);
+    if (!buf) return;
+    try {
+      const img = doc.openImage(buf);
+      const aspect = img.width / img.height;
+      let w = Math.min(M_WIDTH - 20, 440);
+      let h = w / aspect;
+      const maxH = 250;
+      if (h > maxH) { h = maxH; w = h * aspect; }
+      let remaining = bottomLimit() - doc.y - 14;
+      if (h > remaining) {
+        if (remaining >= 150) { h = remaining; w = h * aspect; }   // shrink to fit instead of leaving a blank gap
+        else { newPage(); remaining = bottomLimit() - doc.y; }
+      }
+      doc.moveDown(0.3);
+      const x0 = M_LEFT + (M_WIDTH - w) / 2;
+      const y0 = doc.y;
+      doc.save().roundedRect(x0 + 3, y0 + 3, w, h, 5).fill(INK).restore();
+      doc.save().roundedRect(x0, y0, w, h, 5).clip();
+      doc.image(buf, x0, y0, { width: w, height: h });
+      doc.restore();
+      doc.save().roundedRect(x0, y0, w, h, 5).lineWidth(1).strokeColor(INK).stroke().restore();
+      doc.y = y0 + h + 16;
+      doc.x = M_LEFT;
+    } catch (e) {}
+  }
+
   async function processNode(node) {
-    if (!node) return;
+    if (!node || node.type !== 'tag') return;
+    const name = node.name.toLowerCase();
 
-    if (node.type === 'tag') {
-      const name = node.name.toLowerCase();
-
-      // Major Section Headings: h1, h2
-      if (name === 'h1' || name === 'h2') {
-        ensureSpace(45);
-        const tokens = extractInlineTokens(node);
-        doc.moveDown(0.45);
-        doc.x = MARGIN_LEFT;
-        renderInlineTokens(tokens, {
-          x: MARGIN_LEFT,
-          fontSize: 13,
-          font: 'Times-Bold',
-          boldFont: 'Times-Bold',
-          color: '#6C1D18',
-          lineGap: 2.5,
-          moveDown: 0.2
-        });
-        doc.moveTo(MARGIN_LEFT, doc.y).lineTo(MARGIN_LEFT + 180, doc.y).lineWidth(0.75).strokeColor('#D5C3B0').stroke();
-        doc.moveDown(0.3);
-        doc.x = MARGIN_LEFT;
+    if (name === 'h1' || name === 'h2' || name === 'h3' || name === 'h4' || name === 'h5' || name === 'h6') {
+      const tokens = tidy(extractInlineTokens(node));
+      if (!tokens.length) return;
+      const level = name === 'h1' ? 1 : name === 'h2' ? 2 : 3;
+      // FIX: a long sentence / lead-in ending with ':' is not a heading - show it as body text
+      if (!isHeadingLike(tokens)) {
+        skippedTitle = true;
+        ensureSpace(30);
+        renderInlineTokens(normaliseWeight(tokens).map((t) => ({ ...t, bold: false })), { fontSize: 10.8, lineGap: 3.2, moveDown: 0.5 });
         return;
       }
-
-      // Sub-headings: h3, h4, h5, h6
-      if (name === 'h3' || name === 'h4' || name === 'h5' || name === 'h6') {
-        ensureSpace(35);
-        const tokens = extractInlineTokens(node);
-        doc.moveDown(0.4);
-        doc.x = MARGIN_LEFT;
-        renderInlineTokens(tokens, {
-          x: MARGIN_LEFT,
-          fontSize: name === 'h3' ? 11.5 : 10.5,
-          font: 'Times-Bold',
-          boldFont: 'Times-Bold',
-          color: '#8B261E',
-          lineGap: 2,
-          moveDown: 0.25
-        });
-        doc.x = MARGIN_LEFT;
-        return;
-      }
-
-      // Paragraphs
-      if (name === 'p') {
-        const isGsPaper = node.attribs && node.attribs.class && node.attribs.class.includes('gs-paper-line');
-        const tokens = extractInlineTokens(node);
-        if (tokens.length > 0) {
-          ensureSpace(22);
-          doc.x = MARGIN_LEFT;
-          renderInlineTokens(tokens, {
-            x: MARGIN_LEFT,
-            fontSize: isGsPaper ? 9 : 9.5,
-            font: isGsPaper ? 'Helvetica-Bold' : 'Helvetica',
-            boldFont: 'Helvetica-Bold',
-            italicFont: 'Helvetica-Oblique',
-            color: isGsPaper ? '#8C3A27' : '#2C221E',
-            lineGap: 2.5,
-            moveDown: 0.35
-          });
-          doc.x = MARGIN_LEFT;
-        }
-        return;
-      }
-
-      // List Items (Both standalone <li> and list children)
-      if (name === 'li') {
-        const tokens = extractInlineTokens(node);
-        if (tokens.length > 0) {
-          ensureSpace(20);
-          const startY = doc.y;
-
-          doc.fontSize(9.5).font('Helvetica-Bold').fillColor('#8C3A27');
-          doc.text('•', MARGIN_LEFT + 6, startY);
-
-          doc.y = startY;
-          doc.x = MARGIN_LEFT + 20;
-          renderInlineTokens(tokens, {
-            x: MARGIN_LEFT + 20,
-            fontSize: 9.5,
-            font: 'Helvetica',
-            boldFont: 'Helvetica-Bold',
-            italicFont: 'Helvetica-Oblique',
-            color: '#2C221E',
-            lineGap: 2,
-            moveDown: 0.22,
-            width: CONTENT_WIDTH - 20
-          });
-          doc.x = MARGIN_LEFT;
-        }
-        return;
-      }
-
-      // Ordered and Unordered List wrappers
-      if (name === 'ul' || name === 'ol') {
-        if (Array.isArray(node.children)) {
-          let itemIdx = 1;
-          for (const item of node.children) {
-            if (item.type === 'tag' && item.name === 'li') {
-              ensureSpace(20);
-              const prefix = name === 'ol' ? `${itemIdx++}.` : '•';
-              const tokens = extractInlineTokens(item);
-
-              const startY = doc.y;
-              doc.fontSize(9.5).font('Helvetica-Bold').fillColor('#8C3A27');
-              doc.text(prefix, MARGIN_LEFT + 6, startY);
-
-              doc.y = startY;
-              doc.x = MARGIN_LEFT + 20;
-              renderInlineTokens(tokens, {
-                x: MARGIN_LEFT + 20,
-                fontSize: 9.5,
-                font: 'Helvetica',
-                boldFont: 'Helvetica-Bold',
-                italicFont: 'Helvetica-Oblique',
-                color: '#2C221E',
-                lineGap: 2,
-                moveDown: 0.22,
-                width: CONTENT_WIDTH - 20
-              });
-              doc.x = MARGIN_LEFT;
-            } else {
-              await processNode(item);
-            }
-          }
-          doc.moveDown(0.25);
-          doc.x = MARGIN_LEFT;
-        }
-        return;
-      }
-
-      // Tables
-      if (name === 'table') {
-        renderTable(node);
-        return;
-      }
-
-      // Blockquotes
-      if (name === 'blockquote') {
-        ensureSpace(35);
-        const tokens = extractInlineTokens(node);
-        const startY = doc.y;
-        doc.rect(MARGIN_LEFT + 5, startY, CONTENT_WIDTH - 10, 30).fill('#FAF6EE');
-        doc.rect(MARGIN_LEFT + 5, startY, 3, 30).fill('#8C3A27');
-        doc.y = startY + 6;
-        renderInlineTokens(tokens, {
-          x: MARGIN_LEFT + 12,
-          fontSize: 9,
-          font: 'Times-Italic',
-          color: '#5C4028',
-          lineGap: 2,
-          moveDown: 0.4,
-          width: CONTENT_WIDTH - 24
-        });
-        doc.x = MARGIN_LEFT;
-        return;
-      }
-
-      // Horizontal Rules
-      if (name === 'hr') {
-        ensureSpace(15);
-        doc.moveTo(MARGIN_LEFT, doc.y).lineTo(PAGE_WIDTH - MARGIN_RIGHT, doc.y).lineWidth(0.5).strokeColor('#D5C3B0').stroke();
-        doc.moveDown(0.3);
-        doc.x = MARGIN_LEFT;
-        return;
-      }
-
-      // Embedded Images (Strict Proportional Aspect Ratio Scaling)
-      if (name === 'img') {
-        const src = node.attribs && node.attribs.src;
-        if (src) {
-          const directSrc = getDirectImageUrl(src) || src;
-          const imgBuf = await getCachedImageBuffer(directSrc);
-          if (imgBuf) {
-            try {
-              const meta = await sharp(imgBuf).metadata();
-              const aspect = (meta.width && meta.height) ? (meta.width / meta.height) : (4 / 3);
-              const maxW = Math.min(CONTENT_WIDTH - 40, 420);
-              const maxH = 200;
-              let fitW = maxW;
-              let fitH = Math.round(fitW / aspect);
-              if (fitH > maxH) {
-                fitH = maxH;
-                fitW = Math.round(fitH * aspect);
-              }
-
-              ensureSpace(fitH + 20);
-              doc.moveDown(0.3);
-              const startX = MARGIN_LEFT + (CONTENT_WIDTH - fitW) / 2;
-              doc.image(imgBuf, startX, doc.y, { width: fitW, height: fitH });
-              doc.rect(startX, doc.y, fitW, fitH).lineWidth(0.5).strokeColor('#D5C3B0').stroke();
-              doc.y += fitH + 10;
-              doc.x = MARGIN_LEFT;
-            } catch (e) {}
-          }
-        }
-        return;
-      }
-
-      // Standard Container Elements (div, section, article, etc.)
-      if (Array.isArray(node.children)) {
-        for (const child of node.children) {
-          await processNode(child);
-        }
-      }
+      renderHeading(tokens, level);
+      return;
     }
+    if (name === 'p') { renderParagraph(node); return; }
+    if (name === 'li') { renderListItem(extractInlineTokens(node), '•'); return; }
+    if (name === 'ul' || name === 'ol') {
+      let n = 1;
+      for (const item of node.children || []) {
+        if (item.type === 'tag' && item.name === 'li') renderListItem(extractInlineTokens(item), name === 'ol' ? `${n++}.` : '•');
+        else await processNode(item);
+      }
+      doc.moveDown(0.3);
+      doc.x = M_LEFT;
+      return;
+    }
+    if (name === 'table') { renderTable(node); return; }
+    if (name === 'blockquote') { renderBlockquote(node); return; }
+    if (name === 'hr') {
+      ensureSpace(20);
+      doc.moveDown(0.4);
+      dashed(M_LEFT, doc.y, M_LEFT + M_WIDTH);
+      doc.moveDown(0.6);
+      doc.x = M_LEFT;
+      return;
+    }
+    if (name === 'img') { await renderImage(node); return; }
+    for (const child of node.children || []) await processNode(child);
   }
 
-  if (Array.isArray(parsedDom.children)) {
-    for (const topNode of parsedDom.children) {
-      await processNode(topNode);
+  for (const top of parsedDom.children || []) await processNode(top);
+
+  // Closing card
+  ensureSpace(96);
+  doc.moveDown(0.8);
+  {
+    const y0 = doc.y;
+    const h = 72;
+    sketchBox(M_LEFT, y0, M_WIDTH - 3, h, { fill: PAPER_DEEP, radius: 8 });
+    let tx = M_LEFT + 18;
+    if (portraitBuf) {
+      try {
+        doc.save().circle(M_LEFT + 40, y0 + h / 2, 22).clip();
+        doc.image(portraitBuf, M_LEFT + 18, y0 + h / 2 - 22, { width: 44, height: 44 });
+        doc.restore();
+        doc.save().circle(M_LEFT + 40, y0 + h / 2, 22).lineWidth(1).strokeColor(INK).stroke().restore();
+        tx = M_LEFT + 74;
+      } catch (e) {}
     }
+    doc.font('Times-BoldItalic').fontSize(15).fillColor(DEEP).text('Keep learning with e-Gurukulam', tx, y0 + 14, { width: M_WIDTH - (tx - M_LEFT) - 18, lineBreak: false });
+    doc.font('Times-Italic').fontSize(10).fillColor(INK)
+       .text('Mentorship by Akella Raghavendra Sir for Civil Services aspirants.', tx, y0 + 34, { width: M_WIDTH - (tx - M_LEFT) - 18, lineBreak: false });
+    doc.font('Helvetica-Bold').fontSize(8.5).fillColor(ACCENT)
+       .text('egurukulamforias.com', tx, y0 + 50, { link: 'https://egurukulamforias.com/', underline: false, lineBreak: false });
+    doc.y = y0 + h + 6;
   }
 
-  // --- 3. TWO-PASS RUNNING HEADERS, FOOTERS & BORDERS (PAGES 1 to N) ---
+  // ==========================================
+  // RUNNING HEADER, FOOTER, FRAME (all pages)
+  // ==========================================
   const range = doc.bufferedPageRange();
   const totalPages = range.count;
-
   for (let i = range.start; i < range.start + totalPages; i++) {
     doc.switchToPage(i);
-
-    // CRITICAL: Temporarily set margins to 0 during fixed header/footer drawing
-    // to strictly prevent PDFKit from triggering phantom page breaks.
-    const oldBottom = doc.page.margins.bottom;
-    const oldTop = doc.page.margins.top;
+    if (i === range.start) continue; // cover page has its own design
+    const ob = doc.page.margins.bottom;
+    const ot = doc.page.margins.top;
     doc.page.margins.bottom = 0;
     doc.page.margins.top = 0;
 
-    // A. DOUBLE FRAME BORDER ON EVERY PAGE (Consistent cover styling)
-    doc.rect(FRAME_LEFT, FRAME_TOP, FRAME_WIDTH, FRAME_HEIGHT).lineWidth(1).strokeColor('#D5C3B0').stroke();
-    doc.rect(FRAME_LEFT + 3, FRAME_TOP + 3, FRAME_WIDTH - 6, FRAME_HEIGHT - 6).lineWidth(0.5).strokeColor('#E8DED1').stroke();
+    // page frame (hand-drawn feel: ink line + soft inner dashed)
+    doc.save().roundedRect(18, 16, PAGE_WIDTH - 36, PAGE_HEIGHT - 32, 10).lineWidth(1.1).strokeColor(INK).stroke().restore();
+    doc.save().roundedRect(22, 20, PAGE_WIDTH - 44, PAGE_HEIGHT - 40, 8).lineWidth(0.6).dash(2, { space: 3 }).strokeColor(RULE).stroke().undash().restore();
 
-    // B. Running Header on Pages 2+ (Article Body Pages)
     if (i > range.start) {
-      doc.fontSize(7).font('Helvetica-Bold').fillColor('#6C1D18')
-         .text('e-GURUKULAM FOR IAS', MARGIN_LEFT, 20, { continued: true });
-      doc.font('Helvetica-Oblique').fillColor('#7A6B5D')
-         .text('   •   Daily UPSC Current Affairs Analysis');
-
-      const maxTitleLen = date ? 38 : 50;
-      const truncatedTitle = title.length > maxTitleLen ? title.slice(0, maxTitleLen - 2) + '...' : title;
-      const headerRight = date ? `${date}   |   ${truncatedTitle}` : truncatedTitle;
-
-      doc.fontSize(7).font('Helvetica-Oblique').fillColor('#8C3A27')
-         .text(headerRight, MARGIN_LEFT, 20, { align: 'right', width: CONTENT_WIDTH });
-
-      doc.moveTo(MARGIN_LEFT, 32).lineTo(PAGE_WIDTH - MARGIN_RIGHT, 32).lineWidth(0.5).strokeColor('#D5C3B0').stroke();
+      doc.font('Times-BoldItalic').fontSize(10).fillColor(ACCENT)
+         .text('e-Gurukulam for IAS', M_LEFT, 36, { lineBreak: false });
+      let ht = date ? `${date}  •  ${title}` : title;
+      doc.font('Times-Italic').fontSize(9);
+      while (ht.length > 8 && doc.widthOfString(ht) > M_WIDTH - 150) ht = ht.slice(0, -2);
+      if (ht !== (date ? `${date}  •  ${title}` : title)) ht = ht.trim() + '...';
+      doc.fillColor(MUTED).text(ht, M_LEFT, 38, { width: M_WIDTH, align: 'right', lineBreak: false });
+      dashed(M_LEFT, 54, M_LEFT + M_WIDTH);
     }
 
-    // C. Running Footer on ALL Pages (Fixed Y: Rule at 788, Line 1 at 794, Line 2 at 807)
-    // FOOTER LINKS HAVE NO VISIBLE UNDERLINE (underline: false) BUT REMAIN 100% CLICKABLE
-    const footerRuleY = 788;
-    const footerLine1Y = 794;
-    const footerLine2Y = 807;
-
-    // Footer divider line
-    doc.moveTo(MARGIN_LEFT, footerRuleY).lineTo(PAGE_WIDTH - MARGIN_RIGHT, footerRuleY).lineWidth(0.5).strokeColor('#D5C3B0').stroke();
-
-    // Footer Line 1 Left: Contact Numbers & Website (Clickable links, NO UNDERLINE)
-    doc.fontSize(7).font('Helvetica-Bold').fillColor('#8C3A27')
-       .text('Contact: ', MARGIN_LEFT, footerLine1Y, { continued: true });
-    doc.font('Helvetica').fillColor('#2C221E')
-       .text('+91 88978 26108', { continued: true, link: 'tel:+918897826108', underline: false });
+    // footer
+    dashed(M_LEFT, 780, M_LEFT + M_WIDTH);
+    doc.font('Helvetica-Bold').fontSize(7).fillColor(ACCENT).text('Contact: ', M_LEFT, 788, { continued: true, lineBreak: false });
+    doc.font('Helvetica').fillColor(INK).text('+91 88978 26108', { continued: true, link: 'tel:+918897826108', underline: false });
     doc.text(', ', { continued: true });
     doc.text('+91 99122 11109', { continued: true, link: 'tel:+919912211109', underline: false });
     doc.text('   |   ', { continued: true });
-    doc.font('Helvetica-Bold').fillColor('#8C3A27')
-       .text('egurukulamforias.com', {
-         link: 'https://egurukulamforias.com/',
-         underline: false,
-         continued: false
-       });
+    doc.font('Helvetica-Bold').fillColor(ACCENT).text('egurukulamforias.com', { link: 'https://egurukulamforias.com/', underline: false, continued: false });
 
-    // Footer Line 1 Right: Page X of Y
-    doc.fontSize(7).font('Helvetica-Bold').fillColor('#7A6B5D')
-       .text(`Page ${i + 1} of ${totalPages}`, MARGIN_LEFT, footerLine1Y, {
-         align: 'right',
-         width: CONTENT_WIDTH
-       });
+    const label = `Page ${i + 1} of ${totalPages}`;
+    doc.font('Helvetica-Bold').fontSize(7);
+    const lw = doc.widthOfString(label) + 16;
+    const lx = M_LEFT + M_WIDTH - lw;
+    doc.save().roundedRect(lx, 784, lw, 14, 7).lineWidth(0.8).strokeColor(INK).stroke().restore();
+    doc.fillColor(INK).text(label, lx, 788, { width: lw, align: 'center', lineBreak: false });
 
-    // Footer Line 2 Left: YouTube, Telegram & Instagram (Clickable links, NO UNDERLINE)
-    doc.fontSize(6.5).font('Helvetica-Bold').fillColor('#8C3A27')
-       .text('YouTube: ', MARGIN_LEFT, footerLine2Y, { continued: true });
-    doc.font('Helvetica').fillColor('#2C221E')
-       .text('@e-GurukulamforIAS', { continued: true, link: 'https://www.youtube.com/@e-GurukulamforIAS', underline: false });
+    doc.font('Helvetica-Bold').fontSize(6.5).fillColor(ACCENT).text('YouTube: ', M_LEFT, 802, { continued: true, lineBreak: false });
+    doc.font('Helvetica').fillColor(INK).text('@IASForAll', { continued: true, link: 'https://www.youtube.com/@IASForAll', underline: false });
     doc.text('   |   ', { continued: true });
-    doc.font('Helvetica-Bold').fillColor('#8C3A27')
-       .text('Telegram: ', { continued: true });
-    doc.font('Helvetica').fillColor('#2C221E')
-       .text('@egurukulamforias', { continued: true, link: 'https://t.me/egurukulamforias', underline: false });
+    doc.font('Helvetica-Bold').fillColor(ACCENT).text('Telegram: ', { continued: true });
+    doc.font('Helvetica').fillColor(INK).text('@egurukulamforias', { continued: true, link: 'https://t.me/egurukulamforias', underline: false });
     doc.text('   |   ', { continued: true });
-    doc.font('Helvetica-Bold').fillColor('#8C3A27')
-       .text('Instagram: ', { continued: true });
-    doc.font('Helvetica').fillColor('#2C221E')
-       .text('@egurukulamforias', {
-         link: 'https://www.instagram.com/egurukulamforias/',
-         underline: false,
-         continued: false
-       });
+    doc.font('Helvetica-Bold').fillColor(ACCENT).text('Instagram: ', { continued: true });
+    doc.font('Helvetica').fillColor(INK).text('@egurukulamforias', { link: 'https://www.instagram.com/egurukulamforias/', underline: false, continued: false });
 
-    // Restore margins
-    doc.page.margins.bottom = oldBottom;
-    doc.page.margins.top = oldTop;
+    doc.page.margins.bottom = ob;
+    doc.page.margins.top = ot;
   }
 
   doc.end();
@@ -877,13 +864,17 @@ export async function generateCurrentAffairsPdfs(articles) {
   const portraitPath = path.resolve(__dirname, '../public/images/akella_raghavendra.png');
 
   if (fs.existsSync(logoPath)) {
-    logoBuf = await sharp(logoPath).resize({ width: 350 }).png({ compressionLevel: 9 }).toBuffer();
+    logoBuf = !sharp ? fs.readFileSync(logoPath) : await sharp(logoPath).resize({ width: 350 }).png({ compressionLevel: 9 }).toBuffer();
   }
   if (fs.existsSync(portraitPath)) {
-    portraitBuf = await sharp(portraitPath).resize({ width: 200 }).png({ compressionLevel: 9 }).toBuffer();
+    portraitBuf = !sharp ? fs.readFileSync(portraitPath) : await sharp(portraitPath).resize({ width: 300 }).png({ compressionLevel: 9 }).toBuffer();
   }
 
-  const brandingAssets = { logoBuf, portraitBuf };
+  let coverBuf = null;
+  if (fs.existsSync(portraitPath)) {
+    coverBuf = !sharp ? fs.readFileSync(portraitPath) : await sharp(portraitPath).resize({ width: 1100 }).png({ compressionLevel: 9 }).toBuffer();
+  }
+  const brandingAssets = { logoBuf, portraitBuf, coverBuf };
   const manifest = loadManifest();
 
   const validSlugs = new Set();

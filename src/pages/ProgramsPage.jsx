@@ -1,511 +1,227 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
+import { Phone, ArrowRight, ChevronDown, Check, Megaphone } from 'lucide-react';
+import { useCMSData } from '../hooks/useCMSData';
+import { parseDateToTimestamp, formatDisplayDate } from '../utils/dateUtils';
 import { SectionDivider } from '../components/Artworks';
-import IASWithLifeSection from '../components/IASWithLifeSection';
-import { 
-  ArrowRight, 
-  Home,
-  ArrowDown
-} from 'lucide-react';
+import { LANDING_PAGES, PHONE_DISPLAY, PHONE_TEL, BATCH_START } from '../content/landingPages';
+
+// Programs page = overview of the three program pages. All text comes from
+// src/content/landingPages.js, so one edit there updates both this page and the detail pages.
+
+const PROGRAM_ORDER = ['/ias-online-coaching', '/appsc-tgpsc-group-1-mentoring'];
+
+const JOURNEY = [
+  ['Guidance', 'Know what to study'],
+  ['Strategy', 'Know how to prepare'],
+  ['Awareness', 'Understand what is happening around you'],
+  ['Practice', 'Turn knowledge into answers'],
+  ['Personality', 'Prepare for the responsibility beyond the exam'],
+];
+
+// Highlights shown on each card (taken from the page's own sections)
+function highlights(page) {
+  const withBullets = page.sections.find((s) => s.bullets);
+  if (withBullets) return withBullets.bullets.slice(0, 4);
+  // pages without a bullet list: show their section headings instead
+  return page.sections.slice(0, 4).map((s) => s.h2);
+}
 
 export default function ProgramsPage({ navigate }) {
-  const [activeTier, setActiveTier] = useState(0); // 0 = 99%, 1 = 75%, 2 = 50%
-  const [activeFieldStage, setActiveFieldStage] = useState(0); // 0 = Enter, 1 = Observe, 2 = Understand, 3 = Contribute
+  const go = (to) => (e) => { e.preventDefault(); navigate(to); };
 
-  const spectrumContainerRef = useRef(null);
-  const sankalpaContainerRef = useRef(null);
-
-  // 4 Mentorship Philosophy & Add-On Definitions
-  const spectrumModels = [
-    {
-      id: 0,
-      ratio: "99%",
-      mentorShare: "99% Mentor",
-      menteeShare: "1% Mentee",
-      title: "The Guided Path",
-      philosophy: "You don't have to figure out the path. Your mentor builds it with you.",
-      idealFor: "Aspirants seeking complete end-to-end direction.",
-      summary: "Everything is designed, structured, and provided by the mentor. The mentee’s responsibility is simple: follow the plan with discipline and consistency.",
-      deliverables: [
-        "Complete study roadmap & personalized timeline",
-        "Structured class schedule and daily study plan",
-        "Mentor-curated study materials and resources",
-        "Daily/weekly direction and progress monitoring",
-        "Comprehensive revision strategy and test evaluation"
-      ]
-    },
-    {
-      id: 1,
-      ratio: "75%",
-      mentorShare: "75% Mentor",
-      menteeShare: "25% Mentee",
-      title: "The Guided Learning",
-      philosophy: "The mentor leads in teaching and strategy. You absorb, revise, and execute.",
-      idealFor: "Aspirants seeking structured learning with personal ownership.",
-      summary: "The mentor takes the lead in teaching, planning, and directing preparation, while the mentee absorbs, organizes, revises, and executes independently.",
-      deliverables: [
-        "Structured lectures with clear topic-wise direction",
-        "Mentor-designed subject preparation strategy",
-        "Clear guidance on what to study and how to approach it",
-        "Mentee-driven revision and test execution",
-        "Periodic performance evaluation and feedback"
-      ]
-    },
-    {
-      id: 2,
-      ratio: "50%",
-      mentorShare: "50% Mentor",
-      menteeShare: "50% Mentee",
-      title: "The Strategic Partnership",
-      philosophy: "No classes. No study materials. Your mentor provides direction and corrections; you own the execution.",
-      idealFor: "Aspirants seeking high-level strategy with preparation independence.",
-      summary: "No classes. No study materials. The mentor provides strategy, direction, clarity, and corrections; the mentee takes complete ownership of preparation.",
-      deliverables: [
-        "Personalised preparation strategy & roadmaps",
-        "Subject-wise strategic guidance & direction",
-        "Regular strategy reviews and course corrections",
-        "Answer writing auditing & error pattern diagnostics",
-        "Mentee-driven execution with peer-level accountability"
-      ]
-    },
-    {
-      id: 3,
-      ratio: "Add-On",
-      isAddon: true,
-      mentorShare: "NextGen Governance",
-      menteeShare: "COMING SOON",
-      title: "NextGen Governance",
-      philosophy: "Master the diagnostic workflows and delivery frameworks to break down and scale complex public systems.",
-      idealFor: "The structured method to break down, design, and scale public systems.",
-      summary: "",
-      deliverables: [
-        "System Diagnostic Toolkits: Pinpoint root causes and structural bottlenecks behind complex policy failures.",
-        "Structured Decision Matrices: Map multi-stakeholder trade-offs to resolve complex administrative dilemmas with clarity.",
-        "Scalable Delivery Frameworks: Build modular, risk-tested rollout blueprints engineered for real-world public systems."
-      ]
-    }
-  ];
-
-  // 4 Sankalpa Siddhi Stages Definitions
-  const sankalpaStages = [
-    {
-      id: 0,
-      number: "01",
-      title: "Enter the Field",
-      subtitle: "Students. Classrooms. Ground Reality.",
-      description: "Step out of theoretical coaching spaces and engage directly with government school students in active classroom environments."
-    },
-    {
-      id: 1,
-      number: "02",
-      title: "Observe",
-      subtitle: "What do they need?",
-      description: "Identify learning gaps, grassroots infrastructural challenges, and systemic hurdles faced by students and educators alike."
-    },
-    {
-      id: 2,
-      number: "03",
-      title: "Understand",
-      subtitle: "Ground Governance Realities",
-      description: "Connect textbook public policy concepts with real-world operational challenges of public education and welfare schemes."
-    },
-    {
-      id: 3,
-      number: "04",
-      title: "Contribute",
-      subtitle: "Meaningful Action & Impact",
-      description: "Build authentic, high-impact perspectives vital for UPSC Mains answers, Essay papers, and Interview DAF scoring."
-    }
-  ];
-
-  // Scroll observers for Section 1 and Section 2
+  // Latest updates: pulled automatically from the live ticker (Google Sheet), newest first. Text only.
+  // The explanation under each headline is written automatically from the poster at build time
+  // (scripts/describe-ticker.mjs -> public/data/ticker-details.json). Shown only while Active is TRUE in the sheet.
+  const { data } = useCMSData();
+  const [details, setDetails] = useState({});
   useEffect(() => {
-    const handleScroll = () => {
-      // Section 1 observer (4 Tiers)
-      if (spectrumContainerRef.current) {
-        const rect = spectrumContainerRef.current.getBoundingClientRect();
-        const totalScrollable = spectrumContainerRef.current.offsetHeight - window.innerHeight;
-        if (totalScrollable > 0) {
-          const ratio = Math.max(0, Math.min(1, -rect.top / totalScrollable));
-          if (ratio < 0.25) setActiveTier(0);
-          else if (ratio < 0.50) setActiveTier(1);
-          else if (ratio < 0.75) setActiveTier(2);
-          else setActiveTier(3);
-        }
-      }
-
-      // Section 2 observer
-      if (sankalpaContainerRef.current) {
-        const rect = sankalpaContainerRef.current.getBoundingClientRect();
-        const totalScrollable = sankalpaContainerRef.current.offsetHeight - window.innerHeight;
-        if (totalScrollable > 0) {
-          const ratio = Math.max(0, Math.min(1, -rect.top / totalScrollable));
-          if (ratio < 0.25) setActiveFieldStage(0);
-          else if (ratio < 0.50) setActiveFieldStage(1);
-          else if (ratio < 0.75) setActiveFieldStage(2);
-          else setActiveFieldStage(3);
-        }
-      }
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    let alive = true;
+    fetch('/data/ticker-details.json')
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((j) => { if (alive && j && typeof j === 'object') setDetails(j); })
+      .catch(() => {});
+    return () => { alive = false; };
   }, []);
 
-  const currentSpectrum = spectrumModels[activeTier];
-  const currentStage = sankalpaStages[activeFieldStage];
+  const updates = useMemo(() => {
+    const list = Array.isArray(data?.liveTicker) ? data.liveTicker : [];
+    return list
+      .filter((t) => t && (t.Headline || t.headline || t.Title || t.title))
+      .filter((t) => !(t.Active === false || String(t.Active).toLowerCase() === 'false'))
+      .map((t) => {
+        const headline = String(t.Headline || t.headline || t.Title || t.title);
+        const idMatch = String(t.Poster_Image_Link || '').match(/[?&]id=([\w-]+)/);
+        const d = details[idMatch ? idMatch[1] : headline.trim()] || null;
+        return {
+          text: headline.replace(/^[^\p{L}\p{N}]+/u, '').trim(),
+          link: String(t.Link || t.link || '').trim(),
+          ts: parseDateToTimestamp(t.Date || t.date),
+          date: formatDisplayDate(t.Date || t.date) || '',
+          summary: String(t.Details || t.details || '').trim() || d?.summary || '',
+        };
+      })
+      .sort((a, b) => b.ts - a.ts)
+      .slice(0, 6);
+  }, [data, details]);
+  const faqs = [
+    LANDING_PAGES['/ias-online-coaching'].faqs[1],
+    LANDING_PAGES['/ias-online-coaching'].faqs[2],
+    LANDING_PAGES['/ias-online-coaching'].faqs[3],
+    LANDING_PAGES['/appsc-tgpsc-group-1-mentoring'].faqs[1],
+    LANDING_PAGES['/appsc-tgpsc-group-1-mentoring'].faqs[2],
+    LANDING_PAGES['/ias-online-coaching'].faqs[4],
+  ];
 
   return (
-    <div className="space-y-0 relative bg-[#FFFDF8] text-[#221814]">
-      
-      {/* ==================================================================== */}
-      {/* SECTION 1: NEW PREMIUM INITIATIVE (IAS | WITH LIFE) */}
-      {/* ==================================================================== */}
-      <IASWithLifeSection navigate={navigate} />
+    <div className="space-y-0">
+      {/* HERO */}
+      <section className="section-mottled-parchment py-12 md:py-16 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-4xl mx-auto text-center space-y-5">
+          <span className="eyebrow-badge">OUR PROGRAMS</span>
+          <h1 className="font-serif-header text-4xl sm:text-5xl text-[#140C08]">
+            Programs at e-Gurukulam for <span className="italic">IAS</span>
+          </h1>
+          <p className="text-base sm:text-lg text-[#2A1E18] leading-relaxed font-medium">
+            Online IAS coaching for UPSC, and personal mentoring and guidance for APPSC and TGPSC Group 1 aspirants (no classes for Group 1). You do not study alone: a mentor plans the route with you and checks your progress.
+          </p>
+          {BATCH_START && (
+            <p className="enroll-note inline-block">The next IAS General Studies batch starts on {BATCH_START}. Admissions are open.</p>
+          )}
+          <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+            <a href={`tel:${PHONE_TEL}`} className="btn-terracotta-pill inline-flex items-center gap-2 no-underline">
+              <Phone className="w-4 h-4" /><span>Call {PHONE_DISPLAY}</span>
+            </a>
+            <a href="/contact" onClick={go('/contact')} className="btn-terracotta-outline-pill inline-flex items-center gap-2 no-underline">
+              <span>Book an appointment</span><ArrowRight className="w-4 h-4" />
+            </a>
+          </div>
+        </div>
+      </section>
 
-      {/* GLOWING GHEE LAMP / FLAME DIVIDER */}
       <SectionDivider />
 
-      {/* ==================================================================== */}
-      {/* SECTION 2: FIXED IN-PLACE SCROLLYTELLING SPECTRUM */}
-      {/* ==================================================================== */}
-      <section ref={spectrumContainerRef} className="h-[400vh] relative bg-[#FAF6EE] border-b border-[#D5C3B0]/40">
-        
-        {/* STICKY FIXED VIEWPORT CONTAINER */}
-        <div className="sticky top-20 h-[calc(100vh-5rem)] flex flex-col justify-center px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto overflow-hidden">
-          
-          {/* Header Title Block */}
-          <div className="space-y-2 text-center mb-8">
-            <span className="text-xs font-serif uppercase tracking-widest font-extrabold text-[#8C3A27] bg-[#8C3A27]/10 px-3.5 py-1 rounded-full inline-block border border-[#8C3A27]/20">
-              FRAMEWORK FOR SUCCESS
-            </span>
-
-            <h1 className="font-serif-header text-3xl sm:text-4xl lg:text-5xl font-black text-[#221814] tracking-tight leading-none">
-              The e-Gurukulam <span className="text-[#8C3A27]">Mentorship Spectrum</span>
-            </h1>
-
-            <p className="font-serif italic text-base sm:text-lg text-[#5C4028] font-bold">
-              From complete guidance to complete ownership.
-            </p>
-          </div>
-
-          {/* MAIN GRID: FIXED LEFT NAV + IN-PLACE SWAPPING CONTENT */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center text-left">
-            
-            {/* PROMINENT VERTICAL LEFT NAV */}
-            <div className="lg:col-span-5 space-y-5 py-2 border-r-0 lg:border-r border-[#D5C3B0]/50 lg:pr-8">
-              
-              <div className="space-y-0.5 border-b-2 border-[#8C3A27] pb-2.5">
-                <span className="text-xs font-mono uppercase tracking-widest text-[#8C3A27] font-extrabold block">
-                  MENTOR
-                </span>
-                <h3 className="font-serif-header text-lg sm:text-xl font-black text-[#221814] tracking-wider uppercase">
-                  PHILOSOPHY SPECTRUM
-                </h3>
-                <span className="text-xs font-mono uppercase tracking-widest text-[#8C3A27] font-extrabold block">
-                  MENTEE
-                </span>
-              </div>
-
-              {/* 3 Prominent Navigation Items */}
-              <div className="space-y-3">
-                {spectrumModels.map((model, idx) => {
-                  const isSelected = activeTier === idx;
-                  return (
-                    <button
-                      key={model.id}
-                      onClick={() => setActiveTier(idx)}
-                      className={`w-full text-left transition-all duration-300 py-3 px-4 rounded-xl flex items-center gap-4 cursor-pointer focus:outline-none ${
-                        isSelected
-                          ? 'text-[#8C3A27] font-black translate-x-1.5'
-                          : 'text-[#5C4028] opacity-75 hover:opacity-100 hover:text-[#221814]'
-                      }`}
-                    >
-                      <span className={`font-serif font-black shrink-0 ${
-                        model.isAddon ? 'text-lg sm:text-xl font-mono' : 'text-2xl sm:text-3xl'
-                      } ${
-                        isSelected ? 'text-[#8C3A27]' : 'text-[#7A6B5D]'
-                      }`}>
-                        {model.ratio}
-                      </span>
-
-                      <div className="space-y-0.5 min-w-0">
-                        <span className={`font-serif text-sm sm:text-base font-extrabold tracking-wide block ${
-                          isSelected ? 'text-[#8C3A27] font-black' : 'text-[#221814]'
-                        }`}>
-                          {model.title}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="pt-2 flex items-center gap-2 text-xs sm:text-sm font-serif italic text-[#7A6B5D]">
-                <ArrowDown className="w-4 h-4 text-[#8C3A27] animate-bounce shrink-0" />
-                <span>Scroll to experience each program</span>
-              </div>
-
-            </div>
-
-            {/* IN-PLACE CONTENT DISPLAY AREA */}
-            <div className="lg:col-span-7 relative min-h-[320px] flex flex-col justify-center lg:pl-2">
-              
-              {/* Translucent Background Watermark Number */}
-              <span className="absolute -left-6 -top-10 text-[11rem] sm:text-[15rem] font-serif font-black text-[#8C3A27]/5 select-none pointer-events-none leading-none">
-                {currentSpectrum.ratio}
-              </span>
-
-              <div key={currentSpectrum.id} className="relative z-10 space-y-5 animate-fade-in transition-all duration-500">
-                
-                {/* Ratio Tag & Title */}
-                <div className="space-y-1.5 border-b border-[#D5C3B0]/60 pb-4">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#8C3A27] bg-[#8C3A27]/10 px-3 py-1 rounded-md border border-[#8C3A27]/20">
-                      {currentSpectrum.mentorShare} · {currentSpectrum.menteeShare}
-                    </span>
-                    {currentSpectrum.idealFor && (
-                      <span className="text-xs sm:text-sm font-serif text-[#7A6B5D] italic font-semibold">
-                        {currentSpectrum.idealFor}
-                      </span>
-                    )}
-                  </div>
-
-                  <h2 className="font-serif-header text-3xl sm:text-4xl lg:text-5xl font-black text-[#221814] tracking-tight">
-                    {currentSpectrum.title}
-                  </h2>
-                </div>
-
-                {/* Philosophy Statement */}
-                <blockquote className="font-serif italic text-lg sm:text-2xl text-[#8C3A27] font-bold leading-relaxed border-l-4 border-[#8C3A27] pl-4 sm:pl-5 py-0.5">
-                  “{currentSpectrum.philosophy}”
-                </blockquote>
-
-                {/* Summary */}
-                {currentSpectrum.summary && (
-                  <p className="text-sm sm:text-base text-[#3D3028] font-sans font-medium leading-relaxed">
-                    {currentSpectrum.summary}
-                  </p>
-                )}
-
-                {/* Deliverables List */}
-                <div className="space-y-2.5 pt-1">
-                  <h4 className="font-serif-header text-xs sm:text-sm uppercase tracking-widest font-extrabold text-[#8C3A27]">
-                    WHAT YOU RECEIVE IN THIS MODEL:
-                  </h4>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm font-semibold text-[#140C08]">
-                    {currentSpectrum.deliverables.map((item, idx) => {
-                      const parts = item.split(': ');
-                      if (parts.length > 1) {
-                        return (
-                          <div key={idx} className="flex items-start gap-2.5 py-0.5">
-                            <span className="w-2 h-2 rounded-full bg-[#8C3A27] mt-1.5 shrink-0"></span>
-                            <span>
-                              <strong className="font-sans font-extrabold text-[#140C08]">{parts[0]}: </strong>
-                              <span className="font-serif italic font-semibold text-[#3D3028]">{parts.slice(1).join(': ')}</span>
-                            </span>
-                          </div>
-                        );
-                      }
-                      return (
-                        <div key={idx} className="flex items-start gap-2.5 py-0.5">
-                          <span className="w-2 h-2 rounded-full bg-[#8C3A27] mt-1.5 shrink-0"></span>
-                          <span>{item}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Action Trigger */}
-                <div className="pt-4">
-                  {currentSpectrum.isAddon ? (
-                    <div className="pt-1">
-                      {/* Premium Editorial "COMING SOON" Campaign Seal / Sticker */}
-                      <div 
-                        onClick={() => navigate('/contact')}
-                        className="inline-block relative z-20 pointer-events-auto transform -rotate-2 hover:rotate-0 transition-transform duration-500 ease-out select-none cursor-pointer"
-                      >
-                        <div className="relative bg-[#8C3A27] text-[#F3EBDD] px-7 py-3 rounded-lg border-2 border-[#C5A059] shadow-[0_12px_30px_rgba(0,0,0,0.35)] flex items-center justify-center gap-3 overflow-hidden">
-                          {/* Inner Inset Hairline Frame */}
-                          <div className="absolute inset-1.5 border border-[#C5A059]/60 rounded-xs pointer-events-none" />
-                          
-                          {/* Subtle Corner Notch Stamp Accents */}
-                          <div className="w-2 h-2 bg-[#FFD700] rounded-full shrink-0" />
-                          <span className="font-mono text-sm sm:text-base lg:text-lg font-black uppercase tracking-[0.35em] text-[#F3EBDD] relative z-10 pt-0.5">
-                            COMING SOON
-                          </span>
-                          <div className="w-2 h-2 bg-[#FFD700] rounded-full shrink-0" />
-                        </div>
-                      </div>
-                      <span className="block text-xs font-serif italic text-[#7A6B5D] pt-2 font-bold">
-                        *Available as an optional add-on module for IAS aspirants
-                      </span>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={() => navigate('/contact')}
-                      className="btn-terracotta-pill text-xs sm:text-sm py-3.5 px-8 font-serif font-bold shadow-md hover:shadow-xl transition-all inline-flex items-center gap-2.5 cursor-pointer"
-                    >
-                      <span>BOOK A DIRECT 1-ON-1 GUIDANCE SESSION</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
-
-              </div>
-            </div>
-
-          </div>
-
-        </div>
-
-      </section>
-
-      {/* ==================================================================== */}
-      {/* SECTION 3: SANKALPA SIDDHI (SCROLLYTELLING MATCHING SPECTRUM) */}
-      {/* ==================================================================== */}
-      <section ref={sankalpaContainerRef} className="h-[400vh] relative bg-[#FFFDF8] border-b border-[#D5C3B0]/40">
-        
-        {/* STICKY FIXED VIEWPORT CONTAINER */}
-        <div className="sticky top-20 h-[calc(100vh-5rem)] flex flex-col justify-center px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto overflow-hidden">
-          
-          {/* Header Title Block */}
-          <div className="space-y-2 text-center mb-8">
-            <span className="text-xs font-serif uppercase tracking-widest font-extrabold text-[#8C3A27] bg-[#8C3A27]/10 px-3.5 py-1 rounded-full inline-block border border-[#8C3A27]/20">
-              SPECIAL GOVERNANCE FIELDWORK OPPORTUNITY
-            </span>
-
-            <h2 className="font-serif-header text-3xl sm:text-4xl lg:text-5xl font-black text-[#221814] tracking-tight leading-none">
-              Sankalpa Siddhi <span className="text-[#8C3A27] font-telugu font-bold text-2xl sm:text-4xl lg:text-5xl ml-1.5">(సంకల్ప సిద్ధి)</span>
+      {/* LATEST UPDATES (auto from live ticker) */}
+      {updates.length > 0 && (
+        <section className="section-clean-parchment py-10 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-4xl mx-auto space-y-4">
+            <h2 className="section-title text-2xl sm:text-3xl text-[#140C08] flex items-center gap-2 justify-center">
+              <Megaphone className="w-6 h-6 text-[#8C3A27]" aria-hidden="true" />
+              <span>Latest updates</span>
             </h2>
-
-            <p className="font-serif italic text-base sm:text-lg text-[#5C4028] font-bold">
-              Nurturing Talent in Government Schools
-            </p>
+            <ul className="card-parchment-3d p-4 sm:p-6 space-y-3 list-none m-0">
+              {updates.map((u, i) => {
+                const internal = u.link.startsWith('/');
+                const inner = (
+                  <>
+                    <span className="programs-update-text">{u.text}</span>
+                    {u.date && <span className="programs-update-date">{u.date}</span>}
+                    {u.link && <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />}
+                    {u.summary && <p className="programs-update-summary">{u.summary}</p>}
+                  </>
+                );
+                return (
+                  <li key={u.text + i} className="programs-update">
+                    {u.link ? (
+                      <a
+                        href={u.link}
+                        onClick={internal ? go(u.link) : undefined}
+                        target={internal ? undefined : '_blank'}
+                        rel={internal ? undefined : 'noopener noreferrer'}
+                        className="programs-update-row no-underline"
+                      >{inner}</a>
+                    ) : (
+                      <div className="programs-update-row">{inner}</div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           </div>
+        </section>
+      )}
 
-          {/* MAIN GRID: FIXED LEFT NAV + IN-PLACE SWAPPING CONTENT */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center text-left">
-            
-            {/* PROMINENT VERTICAL LEFT NAV */}
-            <div className="lg:col-span-5 space-y-5 py-2 border-r-0 lg:border-r border-[#D5C3B0]/50 lg:pr-8">
-              
-              <div className="space-y-0.5 border-b-2 border-[#8C3A27] pb-2.5">
-                <span className="text-xs font-mono uppercase tracking-widest text-[#8C3A27] font-extrabold block">
-                  FIELDWORK JOURNEY
-                </span>
-                <h3 className="font-serif-header text-lg sm:text-xl font-black text-[#221814] tracking-wider uppercase">
-                  SANKALPA SIDDHI STAGES
-                </h3>
-                <span className="text-xs font-mono uppercase tracking-widest text-[#8C3A27] font-extrabold block">
-                  THEORY → REALITY
-                </span>
-              </div>
 
-              {/* 4 Prominent Navigation Items */}
-              <div className="space-y-2.5">
-                {sankalpaStages.map((stage, idx) => {
-                  const isSelected = activeFieldStage === idx;
-                  return (
-                    <button
-                      key={stage.id}
-                      onClick={() => setActiveFieldStage(idx)}
-                      className={`w-full text-left transition-all duration-300 py-2.5 px-4 rounded-xl flex items-center gap-4 cursor-pointer focus:outline-none ${
-                        isSelected
-                          ? 'text-[#8C3A27] font-black translate-x-1.5'
-                          : 'text-[#5C4028] opacity-75 hover:opacity-100 hover:text-[#221814]'
-                      }`}
-                    >
-                      <span className={`font-mono text-xl sm:text-2xl font-black shrink-0 ${
-                        isSelected ? 'text-[#8C3A27]' : 'text-[#7A6B5D]'
-                      }`}>
-                        {stage.number}
-                      </span>
-
-                      <div className="space-y-0 min-w-0">
-                        <span className={`font-serif text-sm sm:text-base font-extrabold tracking-wide block ${
-                          isSelected ? 'text-[#8C3A27] font-black' : 'text-[#221814]'
-                        }`}>
-                          {stage.title}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="pt-2 flex items-center gap-2 text-xs sm:text-sm font-serif italic text-[#7A6B5D]">
-                <ArrowDown className="w-4 h-4 text-[#8C3A27] animate-bounce shrink-0" />
-                <span>Scroll to experience each stage</span>
-              </div>
-
-            </div>
-
-            {/* IN-PLACE CONTENT DISPLAY AREA */}
-            <div className="lg:col-span-7 relative min-h-[320px] flex flex-col justify-center lg:pl-2">
-              
-              {/* Translucent Background Watermark Stage Number */}
-              <span className="absolute -left-6 -top-10 text-[11rem] sm:text-[15rem] font-serif font-black text-[#8C3A27]/5 select-none pointer-events-none leading-none">
-                {currentStage.number}
-              </span>
-
-              <div key={currentStage.id} className="relative z-10 space-y-5 animate-fade-in transition-all duration-500">
-                
-                {/* Stage Tag & Title */}
-                <div className="space-y-1.5 border-b border-[#D5C3B0]/60 pb-4">
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#8C3A27] bg-[#8C3A27]/10 px-3 py-1 rounded-md border border-[#8C3A27]/20">
-                      STAGE {currentStage.number}
-                    </span>
-                    <span className="text-xs sm:text-sm font-serif text-[#7A6B5D] italic font-semibold">
-                      Governance Fieldwork
-                    </span>
-                  </div>
-
-                  <h2 className="font-serif-header text-3xl sm:text-4xl lg:text-5xl font-black text-[#221814] tracking-tight">
-                    {currentStage.title}
-                  </h2>
-                </div>
-
-                {/* Subtitle Statement */}
-                <blockquote className="font-serif italic text-lg sm:text-2xl text-[#8C3A27] font-bold leading-relaxed border-l-4 border-[#8C3A27] pl-4 sm:pl-5 py-0.5">
-                  “{currentStage.subtitle}”
-                </blockquote>
-
-                {/* Paragraph Description */}
-                <p className="text-sm sm:text-base text-[#3D3028] font-sans font-medium leading-relaxed">
-                  {currentStage.description}
-                </p>
-
-                {/* Punchline Statement */}
-                <div className="pt-2">
-                  <h3 className="font-serif-header text-base sm:text-lg font-black text-[#221814] tracking-widest uppercase">
-                    THEORY ENDS WHERE <span className="text-[#8C3A27]">REALITY BEGINS.</span>
-                  </h3>
-                </div>
-
-                {/* Action Trigger */}
-                <div className="pt-4">
-                  <a
-                    href="https://www.sankalpasiddi.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-terracotta-pill text-xs sm:text-sm py-3.5 px-8 font-serif font-bold shadow-md hover:shadow-xl transition-all inline-flex items-center gap-2.5"
-                  >
-                    <span>EXPLORE SANKALPA SIDDHI ↗</span>
+      {/* THREE PROGRAMS */}
+      <section className="section-clean-parchment py-10 md:py-14 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto space-y-8">
+          <h2 className="section-title text-3xl sm:text-4xl text-[#140C08] text-center">Choose your program</h2>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {PROGRAM_ORDER.map((path) => {
+              const p = LANDING_PAGES[path];
+              return (
+                <article key={path} className="card-parchment-3d p-6 flex flex-col gap-4">
+                  <span className="eyebrow-badge self-start">{p.eyebrow}</span>
+                  <h3 className="text-2xl text-[#140C08] font-serif-header">{p.h1}</h3>
+                  <p className="text-[#2A1E18] leading-relaxed font-sans text-sm sm:text-base">{p.intro[0]}</p>
+                  {highlights(p).length > 0 && (
+                    <ul className="space-y-2 text-sm text-[#2A1E18] font-sans">
+                      {highlights(p).map((b) => (
+                        <li key={b} className="flex gap-2"><Check className="w-4 h-4 mt-0.5 shrink-0 text-[#8C3A27]" /><span>{b}</span></li>
+                      ))}
+                    </ul>
+                  )}
+                  <a href={path} onClick={go(path)} className="mt-auto btn-terracotta-outline-pill inline-flex items-center justify-center gap-2 no-underline">
+                    <span>See full details</span><ArrowRight className="w-4 h-4" />
                   </a>
-                </div>
-
-              </div>
-            </div>
-
+                </article>
+              );
+            })}
           </div>
-
         </div>
-
       </section>
 
+      {/* HOW MENTORING WORKS */}
+      <section className="section-mottled-parchment py-10 md:py-14 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto space-y-8 text-center">
+          <h2 className="section-title text-3xl sm:text-4xl text-[#140C08]">The 5-step journey every aspirant follows</h2>
+          <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 text-left">
+            {JOURNEY.map(([name, line], i) => (
+              <li key={name} className="card-parchment-3d p-4">
+                <span className="font-serif-header text-3xl text-[#8C3A27]">{i + 1}</span>
+                <h3 className="text-xl text-[#140C08] font-serif-header">{name}</h3>
+                <p className="text-sm text-[#2A1E18] font-sans">{line}</p>
+              </li>
+            ))}
+          </ol>
+          <p className="text-[#2A1E18] font-sans max-w-3xl mx-auto">
+            The mentor gives direction, the mentee gives commitment. Try before you join: daily current affairs, free resources and free tests are open to everyone.
+          </p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <a href="/current-affairs" onClick={go('/current-affairs')} className="btn-terracotta-outline-pill no-underline">Current affairs</a>
+            <a href="/resources" onClick={go('/resources')} className="btn-terracotta-outline-pill no-underline">Free resources</a>
+            <a href="/test-series" onClick={go('/test-series')} className="btn-terracotta-outline-pill no-underline">Test series</a>
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="section-clean-parchment py-10 md:py-14 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-4xl mx-auto space-y-4">
+          <h2 className="section-title text-2xl sm:text-3xl text-[#140C08] text-left">Frequently asked questions</h2>
+          <div className="space-y-3">
+            {faqs.map((f) => (
+              <details key={f.q} className="card-parchment-3d p-4 group">
+                <summary className="cursor-pointer list-none flex items-center justify-between gap-3 font-bold text-[#140C08]">
+                  <span>{f.q}</span>
+                  <ChevronDown className="w-4 h-4 shrink-0 text-[#8C3A27] group-open:rotate-180 transition-transform" />
+                </summary>
+                <p className="pt-3 text-[#2A1E18] leading-relaxed font-sans">{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="section-mottled-parchment py-12 px-4 sm:px-6 lg:px-8 text-center">
+        <div className="max-w-3xl mx-auto space-y-4">
+          <h2 className="section-title text-2xl sm:text-3xl text-[#140C08]">Book an appointment</h2>
+          <p className="text-[#2A1E18] font-sans">Talk to the mentor about your background, your time and a plan that fits you.</p>
+          <a href={`tel:${PHONE_TEL}`} className="btn-terracotta-pill inline-flex items-center gap-2 no-underline">
+            <Phone className="w-4 h-4" /><span>Call {PHONE_DISPLAY}</span>
+          </a>
+        </div>
+      </section>
     </div>
   );
 }

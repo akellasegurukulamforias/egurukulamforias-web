@@ -204,6 +204,12 @@ export default function TestSeriesPage({ navigate }) {
     return pages;
   };
 
+  const categoryCounts = useMemo(() => {
+    const m = {};
+    allFolders.forEach((f) => { m[f.category] = (m[f.category] || 0) + 1; });
+    return m;
+  }, [allFolders]);
+
   return (
     <div className="space-y-0 relative">
       
@@ -220,104 +226,65 @@ export default function TestSeriesPage({ navigate }) {
         </div>
       </section>
 
-      {/* 2. SEARCH & NAVIGATION HEADER BAR — SINGLE UNIFIED ROW */}
-      <section className="section-clean-parchment py-3 px-4 sm:px-6 lg:px-8 border-b border-[#D5C3B0]/30 sticky top-[73px] z-30 bg-[#FBF7F0]/95 backdrop-blur-md shadow-xs" id="test-catalog-top">
-        <div className="max-w-7xl mx-auto flex items-center gap-2 sm:gap-3 w-full overflow-hidden">
-          
-          {/* Left Action / Breadcrumb */}
-          <div className="flex items-center gap-3 shrink-0">
-            {selectedFolder ? (
+      <SectionDivider />
+
+      {/* 2. FILTERS (same style as Current Affairs) */}
+      <section className="px-4 sm:px-6 lg:px-8" style={{ paddingTop: 32, paddingBottom: 0 }} id="test-catalog-top">
+        <div className="max-w-7xl mx-auto">
+          <h2 className="sr-only">Browse test series</h2>
+          <div className="ca-filters">
+            {selectedFolder && (
               <button
+                type="button"
                 onClick={() => { setSelectedFolder(null); setSearchQuery(''); }}
-                className="btn-terracotta-outline-pill text-xs py-1.5 px-3 flex items-center gap-1.5 font-bold cursor-pointer"
+                className="btn-terracotta-outline-pill text-xs py-2 px-4 flex items-center gap-1.5 font-bold cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Back to All Folders</span>
-              </button>
-            ) : (
-              <div className="text-xs font-serif font-bold text-[#8C3A27] bg-[#8C3A27]/5 px-3 py-1.5 rounded-lg border border-[#8C3A27]/20 flex items-center gap-1.5">
-                <Folder className="w-3.5 h-3.5 text-[#8C3A27]" />
-                <span>{filteredFolders.length} Folders</span>
-              </div>
-            )}
-          </div>
-
-          {/* Category Filter Pills (Only visible when viewing all folders) — Interactive Horizontal Scroll */}
-          {!selectedFolder && (
-            <div className="relative flex items-center flex-1 min-w-0 mx-1 sm:mx-2">
-              {/* Scroll Left Button */}
-              <button
-                type="button"
-                onClick={() => {
-                  const elem = document.getElementById('category-pills-scroll');
-                  if (elem) elem.scrollBy({ left: -220, behavior: 'smooth' });
-                }}
-                className="p-1 rounded-full bg-[#8C3A27]/10 hover:bg-[#8C3A27] text-[#8C3A27] hover:text-white transition-all shrink-0 mr-1 flex items-center justify-center cursor-pointer border border-[#8C3A27]/20 shadow-xs"
-                title="Scroll Left"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-              </button>
-
-              {/* Horizontal Scroll Track */}
-              <div 
-                id="category-pills-scroll"
-                className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto py-1 flex-1 min-w-0 scroll-smooth scrollbar-thin scrollbar-thumb-[#8C3A27]/30 scrollbar-track-transparent"
-              >
-                {categories.map((cat) => (
-                  <button
-                    key={cat.id}
-                    onClick={() => setSelectedCategory(cat.id)}
-                    className={`whitespace-nowrap px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-serif font-bold tracking-wide transition-all shrink-0 cursor-pointer ${
-                      selectedCategory === cat.id
-                        ? 'bg-[#8C3A27] text-white shadow-sm'
-                        : 'bg-[#FAF6EE] text-[#3D3028] border border-[#D5C3B0] hover:border-[#8C3A27] hover:bg-[#F4ECE1]'
-                    }`}
-                  >
-                    {cat.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Scroll Right Button */}
-              <button
-                type="button"
-                onClick={() => {
-                  const elem = document.getElementById('category-pills-scroll');
-                  if (elem) elem.scrollBy({ left: 220, behavior: 'smooth' });
-                }}
-                className="p-1 rounded-full bg-[#8C3A27]/10 hover:bg-[#8C3A27] text-[#8C3A27] hover:text-white transition-all shrink-0 ml-1 flex items-center justify-center cursor-pointer border border-[#8C3A27]/20 shadow-xs"
-                title="Scroll Right"
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
-
-          {/* Search Input — Right Aligned Compact Width */}
-          <div className="relative w-36 sm:w-48 shrink-0 ml-auto">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#7A6B5D]" />
-            <input
-              type="text"
-              placeholder={selectedFolder ? `Search tests...` : "Search tests..."}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-6 py-1.5 sm:py-2 bg-[#FAF6EE] border border-[#D5C3B0] rounded-xl text-xs text-[#221814] placeholder-[#7A6B5D] focus:outline-hidden focus:border-[#8C3A27] focus:ring-1 focus:ring-[#8C3A27] transition-all font-medium"
-            />
-            {searchQuery && (
-              <button 
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#7A6B5D] hover:text-[#8C3A27]"
-              >
-                <X className="w-3.5 h-3.5" />
+                <span>All Test Series</span>
               </button>
             )}
-          </div>
 
+            <label className="ca-search">
+              <Search className="w-4 h-4" aria-hidden="true" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={selectedFolder ? 'Search tests in this series…' : 'Search test series…'}
+                aria-label="Search tests"
+              />
+            </label>
+
+            {!selectedFolder && (
+              <label className="ca-select">
+                <span>Type</span>
+                <select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)} aria-label="Filter by series type">
+                  <option value="ALL">All series</option>
+                  {Object.keys(categoryCounts).map((id) => {
+                    const known = categories.find((c) => c.id === id);
+                    const label = known ? known.label : id.toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase());
+                    return <option key={id} value={id}>{label} ({categoryCounts[id]})</option>;
+                  })}
+                </select>
+              </label>
+            )}
+
+            <p className="ca-result-count" aria-live="polite">
+              {selectedFolder
+                ? `${folderTests.length} of ${selectedFolder.tests ? selectedFolder.tests.length : selectedFolder.testCount} tests`
+                : `${filteredFolders.length} of ${allFolders.length} series`}
+              {(searchQuery.trim() !== '' || (!selectedFolder && selectedCategory !== 'ALL')) && (
+                <button type="button" className="ca-clear" onClick={() => { setSearchQuery(''); setSelectedCategory('ALL'); }}>
+                  <X className="w-3.5 h-3.5" /> Clear
+                </button>
+              )}
+            </p>
+          </div>
         </div>
       </section>
 
       {/* 3. MAIN CATALOG CONTENT */}
-      <section className="section-clean-parchment py-12 px-4 sm:px-6 lg:px-8 border-b border-[#D5C3B0]/30">
+      <section className="section-clean-parchment px-4 sm:px-6 lg:px-8 border-b border-[#D5C3B0]/30" style={{ paddingTop: 24, paddingBottom: 48 }}>
         <div className="max-w-7xl mx-auto space-y-10">
           
           {/* VIEW 1: MAIN TEST FOLDERS GRID (UNIFORM FOLDER CARD DESIGN) */}
@@ -491,7 +458,7 @@ export default function TestSeriesPage({ navigate }) {
                           className="w-full btn-terracotta-pill text-xs py-2.5 justify-center font-bold flex items-center gap-1.5 shadow-xs cursor-pointer mt-3"
                         >
                           <Play className="w-3.5 h-3.5" />
-                          <span>Attempt Test / Enroll Online ↗</span>
+                          <span>{test.isFree ? "Attempt Test ↗" : "Enroll to Attempt ↗"}</span>
                         </a>
                       </div>
                     </div>

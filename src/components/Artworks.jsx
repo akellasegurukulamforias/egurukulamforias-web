@@ -69,24 +69,71 @@ export function HeroArtwork() {
   );
 }
 
-// GLOWING GHEE LAMP / FLAME DIVIDER
+// SCRIBBLE STYLE SECTION BREAK & SKETCHED FLAME DIVIDER
 export function SectionDivider() {
   return (
-    <div className="w-full flex items-center justify-center py-6 relative overflow-hidden">
-      <div className="w-full max-w-4xl h-[1px] bg-gradient-to-r from-transparent via-[#D5C3B0] to-transparent relative flex items-center justify-center">
-        <div className="absolute w-12 h-12 rounded-full bg-gradient-to-r from-[#FFBF00]/30 to-[#8C3A27]/20 blur-md pointer-events-none" />
+    <div className="w-full flex items-center justify-center py-7 px-4 relative overflow-hidden select-none">
+      <div className="w-full max-w-5xl flex items-center justify-center gap-2 sm:gap-4">
+        {/* Left Hand-Drawn Wavy Doodle Line */}
+        <div className="flex-1 overflow-hidden h-6 flex items-center justify-end">
+          <svg className="w-full h-5 max-w-md stroke-[#8C3A27] opacity-80" viewBox="0 0 300 20" fill="none" preserveAspectRatio="none">
+            <path 
+              d="M 0 10 Q 15 2 30 10 T 60 10 T 90 10 T 120 10 T 150 10 T 180 10 T 210 10 T 240 10 T 270 10 Q 285 18 300 10" 
+              strokeWidth="2.2" 
+              strokeLinecap="round" 
+              strokeDasharray="1 0"
+            />
+            {/* Double sketched jitter stroke */}
+            <path 
+              d="M 5 11 Q 20 4 35 11 T 65 11 T 95 11 T 125 11 T 155 11 T 185 11 T 215 11 T 245 11 T 275 11 Q 290 16 298 11" 
+              strokeWidth="1.2" 
+              opacity="0.45"
+              strokeLinecap="round"
+            />
+          </svg>
+        </div>
 
-        <div className="relative z-10 w-9 h-9 rounded-full bg-[#FAF6EE] border border-[#D5C3B0] shadow-sm flex items-center justify-center">
-          <svg width="18" height="22" viewBox="0 0 18 22" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M9 1 C13 7 17 11 14 17 C12 21 6 21 4 17 C1 11 5 7 9 1 Z" fill="url(#flameGradient)" />
-            <path d="M9 7 C11 11 13 13 11 17 C10 19 8 19 7 17 C5 13 7 11 9 7 Z" fill="#FFD700" />
-            <defs>
-              <linearGradient id="flameGradient" x1="9" y1="1" x2="9" y2="21" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#FFBF00" />
-                <stop offset="0.6" stopColor="#D9531E" />
-                <stop offset="1" stopColor="#8C3A27" />
-              </linearGradient>
-            </defs>
+        {/* Center Hand-Drawn Sketched Diya / Flame Badge */}
+        <div className="relative shrink-0 flex items-center justify-center">
+          {/* Scribble aura rings */}
+          <div className="absolute -inset-2 rounded-full border-2 border-dashed border-[#C5A059]/60 animate-spin" style={{ animationDuration: '24s' }} />
+          
+          <div className="w-11 h-11 rounded-full bg-[#FFFDF0] border-2 border-[#2A1E18] shadow-[3px_3px_0px_#2A1E18] flex items-center justify-center rotate-[-3deg] hover:rotate-[6deg] transition-transform">
+            <svg width="24" height="28" viewBox="0 0 24 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+              {/* Diya Base - Sketched Clay Bowl */}
+              <path d="M4 18 C5 24, 19 24, 20 18 C20 16, 4 16, 4 18 Z" fill="#8C3A27" stroke="#2A1E18" strokeWidth="1.6" strokeLinejoin="round" />
+              {/* Clay Rim hatching */}
+              <line x1="7" y1="18" x2="8" y2="21" stroke="#2A1E18" strokeWidth="1" />
+              <line x1="12" y1="18" x2="12" y2="22" stroke="#2A1E18" strokeWidth="1" />
+              <line x1="17" y1="18" x2="16" y2="21" stroke="#2A1E18" strokeWidth="1" />
+              {/* Outer Flame (Wavy Hand-Drawn Outline) */}
+              <path d="M12 2 C16 7, 21 11, 18 16 C16 18, 8 18, 6 16 C3 11, 8 7, 12 2 Z" fill="#FFC107" stroke="#2A1E18" strokeWidth="1.5" strokeLinejoin="round" />
+              {/* Inner Flame Core */}
+              <path d="M12 7 C14 10, 16 12, 14 15 C13 16, 11 16, 10 15 C8 12, 10 10, 12 7 Z" fill="#E65100" stroke="#2A1E18" strokeWidth="1" />
+              {/* Tiny Sparkle rays */}
+              <line x1="12" y1="0" x2="12" y2="1.5" stroke="#8C3A27" strokeWidth="1.5" strokeLinecap="round" />
+              <line x1="19" y1="4" x2="17.5" y2="5.5" stroke="#8C3A27" strokeWidth="1.5" strokeLinecap="round" />
+              <line x1="5" y1="4" x2="6.5" y2="5.5" stroke="#8C3A27" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          </div>
+        </div>
+
+        {/* Right Hand-Drawn Wavy Doodle Line */}
+        <div className="flex-1 overflow-hidden h-6 flex items-center justify-start">
+          <svg className="w-full h-5 max-w-md stroke-[#8C3A27] opacity-80" viewBox="0 0 300 20" fill="none" preserveAspectRatio="none">
+            <path 
+              d="M 0 10 Q 15 18 30 10 T 60 10 T 90 10 T 120 10 T 150 10 T 180 10 T 210 10 T 240 10 T 270 10 Q 285 2 300 10" 
+              strokeWidth="2.2" 
+              strokeLinecap="round" 
+              strokeDasharray="1 0"
+            />
+            {/* Double sketched jitter stroke */}
+            <path 
+              d="M 2 9 Q 17 17 32 9 T 62 9 T 92 9 T 122 9 T 152 9 T 182 9 T 212 9 T 242 9 T 272 9 Q 287 3 295 9" 
+              strokeWidth="1.2" 
+              opacity="0.45"
+              strokeLinecap="round"
+            />
           </svg>
         </div>
       </div>

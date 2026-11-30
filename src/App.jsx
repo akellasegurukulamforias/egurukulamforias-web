@@ -5,6 +5,9 @@ import Footer from './components/Footer';
 import AnnouncementPopup from './components/AnnouncementPopup';
 import FloatingSocialDock from './components/FloatingSocialDock';
 import { useCMSData } from './hooks/useCMSData';
+import { useScrollReveal } from './hooks/useScrollReveal';
+import LandingPage from './pages/LandingPage';
+import { LANDING_PAGES } from './content/landingPages';
 
 // Pages
 import HomePage from './pages/HomePage';
@@ -188,6 +191,7 @@ export default function App() {
     if (target.startsWith('/blog/')) {
       target = target.replace('/blog/', '/current-affairs/');
     }
+    if (target === '/apply') target = '/contact';
 
     const canonicalHref = target === '/' 
       ? 'https://egurukulamforias.com/' 
@@ -223,11 +227,11 @@ export default function App() {
       const routeSEO = {
         '/': {
           title: "Akella Raghavendra's e-Gurukulam for IAS",
-          description: "Prepare for UPSC Civil Services with Akella Raghavendra Sir through focused mentorship, practical strategy, current affairs, study resources, and disciplined preparation."
+          description: "UPSC Civil Services preparation with Akella Raghavendra Sir: focused mentorship, practical strategy, current affairs and study resources."
         },
         '/programs': {
-          title: "Programs | Akella Raghavendra's e-Gurukulam for IAS",
-          description: "Explore structured UPSC mentorship programs, tiered guidance models, and holistic civil services preparation roadmaps designed by Akella Raghavendra Sir."
+          title: "Programs: IAS Coaching and Group 1 Mentoring | e-Gurukulam",
+          description: "Online IAS coaching for UPSC with personal mentoring, and mentoring for APPSC and TGPSC Group 1. See our programs and book an appointment. Call 88978 26108."
         },
         '/mentorship': {
           title: "Mentorship | Akella Raghavendra's e-Gurukulam for IAS",
@@ -254,15 +258,15 @@ export default function App() {
           description: "Explore structured UPSC mentorship programs, tiered guidance models, and holistic civil services preparation roadmaps designed by Akella Raghavendra Sir."
         },
         '/test-series': {
-          title: "Test Series & Sadhana | Akella Raghavendra's e-Gurukulam for IAS",
+          title: "Test Series & Sadhana | e-Gurukulam for IAS",
           description: "Practice authentic UPSC Prelims and Mains test series, Ekadasa Sadhana mock examinations, and structured question papers with detailed answer reviews."
         },
         '/resources/upsc-syllabus': {
-          title: "UPSC CSE Syllabus Breakdown | Akella Raghavendra's e-Gurukulam for IAS",
+          title: "UPSC CSE Syllabus Breakdown | e-Gurukulam for IAS",
           description: "Detailed UPSC Civil Services Examination syllabus breakdown covering Prelims and Mains (General Studies I–IV, Essay, and Optionals) with topic analysis."
         },
         '/resources/pyqs': {
-          title: "UPSC Previous Year Questions (PYQs) | Akella Raghavendra's e-Gurukulam for IAS",
+          title: "UPSC Previous Year Questions (PYQs) | e-Gurukulam",
           description: "Authentic archive of UPSC Civil Services Examination previous year question papers (PYQs) categorized by year, stage (Prelims/Mains), and subject."
         },
         '/apply': {
@@ -271,12 +275,22 @@ export default function App() {
         }
       };
 
-      const seoData = routeSEO[normalizedPath] || {
+      const landing = LANDING_PAGES[normalizedPath];
+      const seoData = routeSEO[normalizedPath] || (landing ? { title: landing.metaTitle, description: landing.metaDescription } : null) || {
         title: "Page Not Found | Akella Raghavendra's e-Gurukulam for IAS",
         description: "The requested page could not be found on Akella Raghavendra's e-Gurukulam for IAS website."
       };
 
       document.title = seoData.title;
+
+      // Unknown routes are soft 404s: keep them out of Google's index
+      let robotsMeta = document.querySelector('meta[name="robots"]');
+      if (!routeSEO[normalizedPath] && !landing) {
+        if (!robotsMeta) { robotsMeta = document.createElement('meta'); robotsMeta.setAttribute('name', 'robots'); document.head.appendChild(robotsMeta); }
+        robotsMeta.setAttribute('content', 'noindex, follow');
+      } else if (robotsMeta && /noindex/.test(robotsMeta.getAttribute('content') || '')) {
+        robotsMeta.setAttribute('content', 'index, follow');
+      }
 
       const updateTag = (selector, attr, key, content) => {
         let el = document.querySelector(selector);
@@ -295,6 +309,8 @@ export default function App() {
       updateTag('meta[name="twitter:description"]', 'name', 'twitter:description', seoData.description);
     }
   }, [currentPath]);
+
+  useScrollReveal(currentPath); // scribble-in reveal on scroll
 
   // Authoritative SPA Route Tracking for Google Analytics 4 (GA4 Measurement ID: G-T5W96019N1)
   useEffect(() => {
@@ -442,6 +458,10 @@ export default function App() {
         // keep raw slug
       }
       return <ResourceDetailPage key={normalizedPath} slug={slug} navigate={navigate} />;
+    }
+
+    if (LANDING_PAGES[normalizedPath]) {
+      return <LandingPage key={normalizedPath} path={normalizedPath} navigate={navigate} />;
     }
 
     switch (normalizedPath) {

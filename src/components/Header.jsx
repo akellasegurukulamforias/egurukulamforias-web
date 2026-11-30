@@ -25,6 +25,7 @@ export default function Header({ currentPath, navigate, onOpenPopup }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileSearchFocused, setMobileSearchFocused] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [compact, setCompact] = useState(false); // hides the two top bars after scrolling down
   const headerRef = useRef(null);
   const searchContainerRef = useRef(null);
   const searchInputRef = useRef(null);
@@ -64,11 +65,10 @@ export default function Header({ currentPath, navigate, onOpenPopup }) {
 
   useEffect(() => {
     const handleScroll = () => {
-      if (window.scrollY > 20) {
-        setScrolled(true);
-      } else {
-        setScrolled(false);
-      }
+      const y = window.scrollY;
+      setScrolled(y > 20);
+      // Hysteresis: collapse after 160px, expand again only near the top (prevents flicker)
+      setCompact((prev) => (prev ? y > 20 : y > 160));
     };
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
@@ -419,13 +419,13 @@ export default function Header({ currentPath, navigate, onOpenPopup }) {
   return (
     <div ref={headerRef} id="site-main-header" className="sticky top-0 z-50">
       {/* EXECUTIVE TOP UTILITY RIBBON */}
-      <div className="w-full bg-[#140E0C] text-[#FAF5EE] border-b border-[#D4AF37]/25 py-2 px-4 md:px-6 select-none overflow-x-auto scrollbar-none">
+      <div className={`w-full bg-[#140E0C] text-[#FAF5EE] border-b border-[#D4AF37]/25 px-4 md:px-6 select-none overflow-x-auto scrollbar-none transition-all duration-300 ${compact ? 'max-h-0 py-0 opacity-0 overflow-y-hidden border-b-0' : 'max-h-14 py-2'}`}>
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 text-xs font-sans font-medium min-w-max md:min-w-0">
           
           {/* Left Side: Institutional Direct Lines */}
           <div className="flex items-center gap-2 text-[#FAF5EE]/90">
             <Phone className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
-            <span className="text-[11px] uppercase tracking-wider text-[#D4AF37] font-semibold hidden sm:inline">
+            <span className="text-[11px] whitespace-nowrap uppercase tracking-wider text-[#D4AF37] font-semibold hidden sm:inline">
               Reach Us:
             </span>
             <div className="flex items-center gap-2 tracking-wide text-xs md:text-sm">
@@ -494,7 +494,7 @@ export default function Header({ currentPath, navigate, onOpenPopup }) {
       </div>
 
       {/* ANNOUNCEMENT & NEW ADDITIONS TICKER BAR (DYNAMIC HORIZONTAL CONTINUOUS LOOP) */}
-      <div className="w-full bg-[#8C3A27] text-[#FAF6EE] text-xs font-serif font-bold py-1.5 px-4 overflow-hidden relative border-b border-[#C5A059]/40 flex items-center gap-3 select-none">
+      <div className={`w-full bg-[#8C3A27] text-[#FAF6EE] text-xs font-serif font-bold px-4 overflow-hidden relative border-[#C5A059]/40 flex items-center gap-3 select-none transition-all duration-300 ${compact ? 'max-h-0 py-0 opacity-0 border-b-0' : 'max-h-12 py-1.5 border-b'}`}>
         
         {/* Clickable UPDATES Badge Button */}
         <button 
@@ -542,8 +542,8 @@ export default function Header({ currentPath, navigate, onOpenPopup }) {
           onClick={() => handleNavClick('/')}
         >
           <img 
-            src="/images/Logo.png" 
-            alt="e-Gurukulam Logo"
+            src="/images/logo-420.webp"
+            alt="e-Gurukulam Logo" width="420" height="150"
             className="navbar-logo-img"
             onLoad={() => {
               if (headerRef.current) {
@@ -576,7 +576,7 @@ export default function Header({ currentPath, navigate, onOpenPopup }) {
                 }}
                 className={`nav-link manuscript-link transition-colors py-1 shrink-0 ${
                   isActive
-                    ? 'text-[#8C3A27] border-b-2 border-[#8C3A27]'
+                    ? 'text-[#8C3A27] nav-wavy'
                     : 'text-[#1A0F0B] hover:text-[#8C3A27]'
                 }`}
               >
@@ -587,7 +587,7 @@ export default function Header({ currentPath, navigate, onOpenPopup }) {
 
           {/* MINIMALIST NAV BAR SEARCH WITH REAL-TIME QUERY FAN-OUT SUGGESTIONS */}
           <div className="relative shrink-0 ml-1" ref={searchContainerRef}>
-            <div className="flex items-center bg-[#FAF6EE] border border-[#D5C3B0] rounded-full px-2.5 py-1 text-xs text-[#1A0F0B] focus-within:border-[#8C3A27] focus-within:ring-1 focus-within:ring-[#8C3A27]/20 transition-all shadow-2xs w-36 xl:w-44">
+            <div className="flex items-center bg-[#FAF6EE] border border-[#D5C3B0] rounded-full px-2.5 py-1 text-xs text-[#1A0F0B] focus-within:border-[#8C3A27] focus-within:ring-1 focus-within:ring-[#8C3A27]/20 transition-all shadow-2xs w-32 2xl:w-44">
               <Search className="w-3.5 h-3.5 text-[#8C3A27] shrink-0 mr-1.5" />
               <input
                 ref={searchInputRef}
@@ -881,7 +881,7 @@ export default function Header({ currentPath, navigate, onOpenPopup }) {
             }}
             className="btn-terracotta-pill text-xs py-2 px-4 shrink-0 whitespace-nowrap ml-2 shadow-xs inline-flex items-center no-underline"
           >
-            <span className="btn-label" style={{ whiteSpace: 'nowrap' }}>Begin Your Journey With Us</span>
+            <span className="btn-label" style={{ whiteSpace: 'nowrap' }}>Begin Your Journey<span className="hidden 2xl:inline"> With Us</span></span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </a>
         </nav>

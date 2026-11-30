@@ -21,6 +21,11 @@ export default function Footer({ navigate }) {
     { path: '/contact', label: 'Begin Your Journey With Us' }
   ];
 
+  const seoLinks = [
+    { path: '/ias-online-coaching', label: 'IAS Online Coaching' },
+    { path: '/appsc-tgpsc-group-1-mentoring', label: 'APPSC & TGPSC Mentoring' }
+  ];
+
   return (
     <footer className="bg-[#140C08] text-[#F9F5EB] pt-16 pb-12 relative overflow-hidden border-t-4 border-[#8C3A27]">
       
@@ -36,8 +41,8 @@ export default function Footer({ navigate }) {
               onClick={() => handleNav('/')}
             >
               <img 
-                src="/images/Logo.png" 
-                alt="e-Gurukulam Logo"
+                src="/images/logo-420.webp"
+                alt="e-Gurukulam Logo" width="420" height="150"
                 className="h-16 w-auto object-contain block"
                 onError={(e) => {
                   e.target.onerror = null;
@@ -145,7 +150,7 @@ export default function Footer({ navigate }) {
                 title="WhatsApp Channel"
                 className="w-8 h-8 rounded-full bg-[#2A1E18] border border-[#C5A059]/40 flex items-center justify-center text-[#C5A059] hover:bg-[#8C3A27] hover:text-white hover:border-[#8C3A27] transition-all duration-300"
               >
-                <Mail className="w-3.5 h-3.5" />
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.14-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.23 1.36.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35zM12.05 21.8a9.9 9.9 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26C2.17 6.45 6.6 2.03 12.06 2.03c2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.46-4.44 9.88-9.89 9.88z"/></svg>
               </a>
 
               {/* 7. Twitter / X */}
@@ -212,14 +217,15 @@ export default function Footer({ navigate }) {
                 Begin your administrative preparation journey under personal mentor guidance.
               </p>
               <div className="pt-1">
-                <button
-                  onClick={() => handleNav('/contact')}
-                  className="btn-terracotta-pill text-[11px] sm:text-xs py-2.5 px-4 justify-center font-bold"
+                <a
+                  href="/contact"
+                  onClick={(e) => { e.preventDefault(); handleNav('/contact'); }}
+                  className="btn-terracotta-pill no-underline text-[11px] sm:text-xs py-2.5 px-4 justify-center font-bold"
                   style={{ whiteSpace: 'nowrap', display: 'inline-flex', width: 'auto' }}
                 >
                   <span className="btn-label" style={{ whiteSpace: 'nowrap' }}>Begin Your Journey With Us</span>
                   <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
-                </button>
+                </a>
               </div>
             </div>
 
@@ -255,13 +261,24 @@ export default function Footer({ navigate }) {
           
           <div className="flex flex-wrap items-center justify-center gap-6">
             {navLinks.map((link) => (
-              <button
+              <a
                 key={link.path}
-                onClick={() => handleNav(link.path)}
-                className="hover:text-[#C5A059] transition-colors font-semibold"
+                href={link.path}
+                onClick={(e) => { e.preventDefault(); handleNav(link.path); }}
+                className="hover:text-[#C5A059] transition-colors font-semibold no-underline"
               >
                 {link.label}
-              </button>
+              </a>
+            ))}
+            {seoLinks.map((link) => (
+              <a
+                key={link.path}
+                href={link.path}
+                onClick={(e) => { e.preventDefault(); handleNav(link.path); }}
+                className="hover:text-[#C5A059] transition-colors text-[#F9F5EB]/70 no-underline"
+              >
+                {link.label}
+              </a>
             ))}
           </div>
 

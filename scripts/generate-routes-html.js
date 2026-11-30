@@ -6,12 +6,13 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { LANDING_PAGES, LANDING_PATHS } from '../src/content/landingPages.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const BASE_URL = 'https://egurukulamforias.com';
-const DEFAULT_IMAGE = 'https://egurukulamforias.com/images/Logo.png';
+const DEFAULT_IMAGE = 'https://egurukulamforias.com/images/og-image.png';
 const DIST_DIR = path.resolve(__dirname, '../dist');
 const DATA_DIR = path.resolve(__dirname, '../public/data');
 const METADATA_OUT = path.resolve(__dirname, '../api/_route_metadata.json');
@@ -39,6 +40,22 @@ function cleanText(str) {
     .replace(/[\r\n\t]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+const SITE_SUFFIX = ' | e-Gurukulam for IAS';
+
+// Cut at a word boundary so Google shows a clean, complete-looking snippet.
+function clip(text, max) {
+  const t = cleanText(text);
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max - 1);
+  const sp = cut.lastIndexOf(' ');
+  return (sp > max * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,;:.\-–]+$/, '') + '…';
+}
+
+// Titles: keep the whole thing near 60 characters, brand suffix always kept.
+function buildTitle(core, suffix = SITE_SUFFIX) {
+  return clip(core, 60 - suffix.length) + suffix;
 }
 
 function createSlug(text) {
@@ -183,18 +200,29 @@ export function injectRouteMetadata(baseHtml, meta) {
   return html;
 }
 
+// Title and description for each program landing page come from src/content/landingPages.js
+const LANDING_PAGE_METAS = LANDING_PATHS.map((routePath) => ({
+  routePath,
+  title: LANDING_PAGES[routePath].metaTitle,
+  description: LANDING_PAGES[routePath].metaDescription,
+  canonicalUrl: `${BASE_URL}${routePath}`,
+  imageUrl: DEFAULT_IMAGE,
+  ogType: 'website'
+}));
+
 const STATIC_PAGE_METAS = [
+  ...LANDING_PAGE_METAS,
   {
     routePath: '/programs',
-    title: "Programs | Akella Raghavendra's e-Gurukulam for IAS",
-    description: "Explore structured UPSC mentorship programs, tiered guidance models, and holistic civil services preparation roadmaps designed by Akella Raghavendra Sir.",
+    title: "Programs: IAS Coaching and Group 1 Mentoring | e-Gurukulam",
+    description: "Online IAS coaching for UPSC with personal mentoring, and mentoring for APPSC and TGPSC Group 1. See our programs and book an appointment. Call 88978 26108.",
     canonicalUrl: `${BASE_URL}/programs`,
     imageUrl: DEFAULT_IMAGE,
     ogType: 'website'
   },
   {
     routePath: '/mentorship',
-    title: "Mentorship | Akella Raghavendra's e-Gurukulam for IAS",
+    title: "Mentorship | e-Gurukulam for IAS",
     description: "Learn about Akella Raghavendra Sir's personalized UPSC mentorship philosophy, offering disciplined direction, strategic partnership, and individual guidance.",
     canonicalUrl: `${BASE_URL}/mentorship`,
     imageUrl: DEFAULT_IMAGE,
@@ -202,7 +230,7 @@ const STATIC_PAGE_METAS = [
   },
   {
     routePath: '/current-affairs',
-    title: "Current Affairs | Akella Raghavendra's e-Gurukulam for IAS",
+    title: "Current Affairs | e-Gurukulam for IAS",
     description: "Access daily UPSC current affairs, in-depth editorial analysis, and syllabus-mapped dispatches curated for Civil Services Examination preparation.",
     canonicalUrl: `${BASE_URL}/current-affairs`,
     imageUrl: DEFAULT_IMAGE,
@@ -210,7 +238,7 @@ const STATIC_PAGE_METAS = [
   },
   {
     routePath: '/resources',
-    title: "Resources | Akella Raghavendra's e-Gurukulam for IAS",
+    title: "Resources | e-Gurukulam for IAS",
     description: "Explore authentic UPSC study resources, comprehensive civil services syllabus breakdowns, categorized previous year questions (PYQs), and prep notes.",
     canonicalUrl: `${BASE_URL}/resources`,
     imageUrl: DEFAULT_IMAGE,
@@ -218,7 +246,7 @@ const STATIC_PAGE_METAS = [
   },
   {
     routePath: '/contact',
-    title: "Contact | Akella Raghavendra's e-Gurukulam for IAS",
+    title: "Contact | e-Gurukulam for IAS",
     description: "Connect with Akella Raghavendra's e-Gurukulam for IAS. Book a personal mentorship appointment, enquire about admissions, or visit our Hyderabad center.",
     canonicalUrl: `${BASE_URL}/contact`,
     imageUrl: DEFAULT_IMAGE,
@@ -226,7 +254,7 @@ const STATIC_PAGE_METAS = [
   },
   {
     routePath: '/about',
-    title: "About Us | Akella Raghavendra's e-Gurukulam for IAS",
+    title: "About Us | e-Gurukulam for IAS",
     description: "Learn about Sri Akella Raghavendra, Founder and Chief Mentor of e-Gurukulam for IAS, and our dedicated pedagogical philosophy for UPSC Civil Services mentoring.",
     canonicalUrl: `${BASE_URL}/about`,
     imageUrl: DEFAULT_IMAGE,
@@ -234,7 +262,7 @@ const STATIC_PAGE_METAS = [
   },
   {
     routePath: '/test-series',
-    title: "Test Series & Sadhana | Akella Raghavendra's e-Gurukulam for IAS",
+    title: "Test Series & Sadhana | e-Gurukulam for IAS",
     description: "Practice authentic UPSC Prelims and Mains test series, Ekadasa Sadhana mock examinations, and structured question papers with detailed answer reviews.",
     canonicalUrl: `${BASE_URL}/test-series`,
     imageUrl: DEFAULT_IMAGE,
@@ -242,7 +270,7 @@ const STATIC_PAGE_METAS = [
   },
   {
     routePath: '/resources/upsc-syllabus',
-    title: "UPSC CSE Syllabus Breakdown | Akella Raghavendra's e-Gurukulam for IAS",
+    title: "UPSC CSE Syllabus Breakdown | e-Gurukulam for IAS",
     description: "Detailed UPSC Civil Services Examination syllabus breakdown covering Prelims and Mains (General Studies I–IV, Essay, and Optionals) with topic analysis.",
     canonicalUrl: `${BASE_URL}/resources/upsc-syllabus`,
     imageUrl: DEFAULT_IMAGE,
@@ -250,7 +278,7 @@ const STATIC_PAGE_METAS = [
   },
   {
     routePath: '/resources/pyqs',
-    title: "UPSC Previous Year Questions (PYQs) | Akella Raghavendra's e-Gurukulam for IAS",
+    title: "UPSC Previous Year Questions (PYQs) | e-Gurukulam for IAS",
     description: "Authentic archive of UPSC Civil Services Examination previous year question papers (PYQs) categorized by year, stage (Prelims/Mains), and subject.",
     canonicalUrl: `${BASE_URL}/resources/pyqs`,
     imageUrl: DEFAULT_IMAGE,
@@ -258,7 +286,7 @@ const STATIC_PAGE_METAS = [
   },
   {
     routePath: '/apply',
-    title: "Contact | Akella Raghavendra's e-Gurukulam for IAS",
+    title: "Contact | e-Gurukulam for IAS",
     description: "Connect with Akella Raghavendra's e-Gurukulam for IAS. Book a personal mentorship appointment, enquire about admissions, or visit our Hyderabad center.",
     canonicalUrl: `${BASE_URL}/contact`,
     imageUrl: DEFAULT_IMAGE,
@@ -297,7 +325,7 @@ export function generateRoutesHtml() {
     const rawSlug = art.slug || art.Slug || createSlug(title);
     if (!rawSlug) continue;
     const slug = createSlug(rawSlug);
-    const pageTitle = `${title} | Akella Raghavendra's e-Gurukulam for IAS`;
+    const pageTitle = buildTitle(title);
 
     let rawSummary = cleanText(art.Short_Summary || art.short_summary || art.Summary || art.summary || art.Description || art.description);
     if (!rawSummary) {
@@ -305,7 +333,7 @@ export function generateRoutesHtml() {
       const cleanBody = contentStr.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
       rawSummary = cleanBody ? `${cleanBody}...` : `${title} - Daily UPSC Current Affairs and editorial analysis by e-Gurukulam for IAS.`;
     }
-    const description = rawSummary;
+    const description = clip(rawSummary, 155);
 
     const rawBanner = art.Banner_Image || art.banner_image || art.Banner || art.banner || art.Image || art.image;
     const directBanner = getDirectImageUrl(rawBanner);
@@ -380,13 +408,16 @@ export function generateRoutesHtml() {
         .replace(/previous\s*year\s*question\s*papers?/gi, '')
         .replace(/upsc\s*cse|upsc|civil\s*services/gi, '')
         .replace(/\b(19\d{2}|20\d{2})\b/g, '')
-        .replace(/^[()\s–-]+|[()\s–-]+$/g, '')
+        .replace(/\b(prelims?|preliminary|mains?)\b/gi, '')
+        .replace(/[()\[\]]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .replace(/^[\s–-]+|[\s–-]+$/g, '')
         .trim();
       if (!paperName) paperName = 'Question Paper';
 
       const stageLabel = stage === 'prelims' ? 'Prelims' : 'Mains';
       const yearLabel = year || 'UPSC';
-      pageTitle = `${paperName} (${yearLabel}) - UPSC ${stageLabel} PYQs | Akella Raghavendra's e-Gurukulam for IAS`;
+      pageTitle = buildTitle(`${paperName} ${yearLabel} - UPSC ${stageLabel} PYQ`);
       
       canonicalPath = year 
         ? `/resources/pyqs/${year}/${stage}/${slug}`
@@ -394,11 +425,11 @@ export function generateRoutesHtml() {
 
       defaultDesc = `Authentic UPSC Civil Services Examination ${paperName} (${yearLabel}) question paper with structured model answers, evaluation rubrics, and answer keys.`;
     } else if (isSyllabus) {
-      pageTitle = `${title} - UPSC Civil Services Syllabus | Akella Raghavendra's e-Gurukulam for IAS`;
+      pageTitle = buildTitle(`${title} - UPSC Syllabus`);
       canonicalPath = `/resources/upsc-syllabus/${slug}`;
       defaultDesc = `Detailed UPSC Civil Services Examination syllabus breakdown and comprehensive topic analysis for ${title}.`;
     } else {
-      pageTitle = `${title} | Akella Raghavendra's e-Gurukulam for IAS`;
+      pageTitle = buildTitle(title);
       canonicalPath = `/resources/${slug}`;
       defaultDesc = `${title} - In-depth study resource and analytical notes by e-Gurukulam for IAS.`;
     }
@@ -407,7 +438,7 @@ export function generateRoutesHtml() {
     if (!rawSummary) {
       rawSummary = defaultDesc;
     }
-    const description = rawSummary;
+    const description = clip(rawSummary, 155);
 
     const rawBanner = resItem.Banner_Image || resItem.banner_image || resItem.Banner || resItem.banner || resItem.Image || resItem.image;
     const directBanner = getDirectImageUrl(rawBanner);

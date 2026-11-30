@@ -10,11 +10,11 @@ const FALLBACK_SOCIAL_PLATFORMS = [
     platform: "WhatsApp",
     order: 1,
     isDirect: true,
-    directUrl: "https://whatsapp.com/channel/0029VbB3qcSE50UaECuWi520",
+    directUrl: "https://whatsapp.com/channel/0029VbB3qcSE50UaECuWi52o",
     channels: [
       {
         name: "e-Gurukulam For IAS",
-        url: "https://whatsapp.com/channel/0029VbB3qcSE50UaECuWi520"
+        url: "https://whatsapp.com/channel/0029VbB3qcSE50UaECuWi52o"
       }
     ]
   },
@@ -537,7 +537,7 @@ export function AppointmentSection() {
     <section className="w-full max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8" id="book-appointment">
       
       {/* HEADER PLACEMENT: Centered at top */}
-      <div className="space-y-2 border-b-2 border-[#C5A059]/40 pb-6 mb-8 lg:mb-10 text-center max-w-4xl lg:max-w-5xl mx-auto">
+      <div className="space-y-2 wavy-rule wavy-rule-wide mb-8 lg:mb-10 text-center max-w-4xl lg:max-w-5xl mx-auto">
         <span className="text-xs uppercase tracking-widest font-serif font-bold text-[#8C3A27] bg-[#8C3A27]/10 px-3.5 py-1 rounded-full inline-block border border-[#8C3A27]/20">
           IAS PREPARATION • CLARITY • GUIDANCE • MENTORSHIP
         </span>
@@ -585,7 +585,7 @@ export function AppointmentSection() {
                 
                 {/* 01 — ABOUT YOU */}
                 <div className="space-y-3.5">
-                  <div className="flex items-center gap-2.5 pb-2 border-b border-[#C5A059]/40">
+                  <div className="flex items-center gap-2.5 wavy-rule">
                     <span className="text-sm font-serif font-bold text-[#8C3A27] bg-[#8C3A27]/10 px-2.5 py-0.5 rounded border border-[#8C3A27]/25">
                       01
                     </span>
@@ -806,7 +806,7 @@ export function AppointmentSection() {
 
                 {/* 02 — YOUR REQUIREMENT */}
                 <div className="space-y-3.5 pt-2">
-                  <div className="flex items-center gap-2.5 pb-2 border-b border-[#C5A059]/40">
+                  <div className="flex items-center gap-2.5 wavy-rule">
                     <span className="text-sm font-serif font-bold text-[#8C3A27] bg-[#8C3A27]/10 px-2.5 py-0.5 rounded border border-[#8C3A27]/25">
                       02
                     </span>
@@ -973,7 +973,7 @@ export function AppointmentSection() {
 
                 {/* 03 — YOUR MESSAGE */}
                 <div className="space-y-3.5 pt-2">
-                  <div className="flex items-center gap-2.5 pb-2 border-b border-[#C5A059]/40">
+                  <div className="flex items-center gap-2.5 wavy-rule">
                     <span className="text-sm font-serif font-bold text-[#8C3A27] bg-[#8C3A27]/10 px-2.5 py-0.5 rounded border border-[#8C3A27]/25">
                       03
                     </span>
@@ -1068,7 +1068,7 @@ export function AppointmentSection() {
             
             {/* Find Us Section */}
             <div className="space-y-3">
-              <h3 className="font-serif font-bold text-xl text-[#140C08] border-b border-[#C5A059]/40 pb-2">
+              <h3 className="font-serif font-bold text-xl text-[#140C08] wavy-rule">
                 Find Us
               </h3>
 
@@ -1091,7 +1091,7 @@ export function AppointmentSection() {
             <div className="space-y-4">
               {/* Follow Us Section with Individual Platform Downward Web Expansion */}
               <div ref={socialSectionRef} className="space-y-2.5">
-                <div className="flex items-center justify-between border-b border-[#C5A059]/40 pb-1.5">
+                <div className="flex items-center justify-between wavy-rule">
                   <h4 className="font-serif font-bold text-lg text-[#140C08]">
                     Follow Us
                   </h4>
@@ -1219,7 +1219,7 @@ export function AppointmentSection() {
               </div>
 
               {/* Institutional Contact Details */}
-              <div className="pt-3 border-t border-[#C5A059]/30 space-y-3 font-sans text-xs sm:text-[13px] text-[#2A1E18]">
+              <div className="pt-3 wavy-rule-top space-y-3 font-sans text-xs sm:text-[13px] text-[#2A1E18]">
                 <div className="flex items-start gap-2.5">
                   <MapPin className="w-4 h-4 text-[#703020] shrink-0 mt-0.5" />
                   <span className="leading-relaxed">

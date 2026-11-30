@@ -119,17 +119,18 @@ export default function AnnouncementPopup({
       const fiveMinutes = 5 * 60 * 1000;
 
       // If never closed, or 5 minutes have passed since last close
-      if (!lastClosed || Date.now() - Number(lastClosed) > fiveMinutes) {
+      if (!lastClosed) {
         setIsOpen(true);
       }
     };
 
-    const timer = setTimeout(checkAndShow, 10000);
-    const interval = setInterval(checkAndShow, 5 * 60 * 1000);
+    // Show once per visit, after a calm 25 seconds. No repeating pop-ups.
+    const timer = setTimeout(checkAndShow, 25000);
+    const interval = null;
 
     return () => {
       clearTimeout(timer);
-      clearInterval(interval);
+      if (interval) clearInterval(interval);
     };
   }, [sortedCards.length]);
 

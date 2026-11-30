@@ -50,6 +50,7 @@ import { createSlug, getDirectImageUrl, getSecondaryImageUrl } from '../utils/ur
 import { sortCurrentAffairsByDate, formatDisplayDate } from '../utils/dateUtils';
 import PdfViewerModal from '../components/PdfViewerModal';
 import Link from '../components/Link';
+import PhoneVideoPlayer from '../components/PhoneVideoPlayer';
 
 function PYQPaperCard({ item, navigate }) {
   const title = item.Title || item.title || 'Untitled Paper';
@@ -161,6 +162,7 @@ export default function ResourcesPage({ navigate, folder, pyqYear, pyqStage, pyq
   const [pyqSearchQuery, setPyqSearchQuery] = useState('');
   const [selectedCourse, setSelectedCourse] = useState(null);
   const [selectedPdf, setSelectedPdf] = useState(null);
+  const [expandedGroups, setExpandedGroups] = useState({});
 
   // Dynamic Stage & Stream Filter states for PYQs
   const normalizedInitialStage = useMemo(() => {
@@ -694,6 +696,7 @@ export default function ResourcesPage({ navigate, folder, pyqYear, pyqStage, pyq
               </div>
             )}
 
+            <h2 className="sr-only">UPSC syllabus documents</h2>
             {filteredSyllabusResources.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredSyllabusResources.map((item, idx) => {
@@ -1618,129 +1621,162 @@ export default function ResourcesPage({ navigate, folder, pyqYear, pyqStage, pyq
     );
   }
 
+  const COURSE_GROUPS = [
+    { id: 'FOUNDATION', label: 'Foundation & Orientation' },
+    { id: 'UPSC CIVIL SERVICES', label: 'UPSC Civil Services' },
+    { id: 'GROUPS & STATE', label: 'APPSC & TGPSC Groups' },
+    { id: 'WORKSHOPS', label: 'Workshops & Strategy' },
+    { id: 'OPTIONAL', label: 'Optional & History' },
+    { id: 'SPECIALIST & PERSPECTIVE', label: 'Perspective & Books' },
+  ];
+  const renderCourse = (course) => (
+                <div 
+                  key={course.id} 
+                  className="card-parchment-3d overflow-hidden flex flex-col justify-between group hover:shadow-xl transition-all duration-300 border border-[#D5C3B0]/60"
+                >
+                  <div>
+                    {/* Course Banner Artwork Image */}
+                    <div className="relative aspect-16/9 overflow-hidden bg-[#E8DEC9] border-b border-[#D5C3B0]/40">
+                      <img 
+                        src={course.imageUrl} 
+                        alt={course.title}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        onError={(e) => {
+                          e.target.onerror = null;
+                          e.target.src = 'https://ali-cdn-cp-assets-public.classplus.co/daman-bot/XmceKP96T9Hg.png';
+                        }}
+                      />
+                      
+                      {/* Price Badge */}
+                      <div className="absolute top-3 right-3 bg-[#FFF8E7] text-[#8C3A27] px-3 py-1 rounded-lg border-2 border-[#8C3A27] text-xs font-bold shadow-[2px_2px_0_#8C3A27]">
+                        ₹{course.price.toLocaleString('en-IN')}
+                      </div>
+
+                      {/* Category Badge */}
+                      <div className="absolute bottom-3 left-3 bg-[#8C3A27]/90 text-white px-2.5 py-0.5 rounded-md text-[10px] font-serif font-bold uppercase tracking-wider">
+                        {course.category}
+                      </div>
+                    </div>
+
+                    {/* Content Section */}
+                    <div className="p-6 space-y-4">
+                      
+                      {/* Duration & Subscribers Pills */}
+                      <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium text-[#7A6B5D]">
+                        <span className="flex items-center gap-1 bg-[#FAF6EE] px-2.5 py-1 rounded-md border border-[#D5C3B0]/40">
+                          <Clock className="w-3 h-3 text-[#8C3A27]" />
+                          <span>{course.duration}</span>
+                        </span>
+                        {course.subscribers > 0 && (
+                          <span className="flex items-center gap-1 bg-[#FAF6EE] px-2.5 py-1 rounded-md border border-[#D5C3B0]/40">
+                            <Users className="w-3 h-3 text-[#8C3A27]" />
+                            <span>{course.subscribers} Aspirants</span>
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Course Title */}
+                      <h3 className="font-serif-header text-xl font-bold text-[#221814] line-clamp-2 leading-snug group-hover:text-[#8C3A27] transition-colors">
+                        {course.title}
+                      </h3>
+
+                      {/* Brief Description */}
+                      <p className="text-xs text-[#3D3028] leading-relaxed font-sans font-medium line-clamp-3">
+                        {course.description}
+                      </p>
+
+                      {/* Learning Materials Breakdown */}
+                      <div className="pt-2 flex items-center gap-4 text-[11px] font-semibold text-[#5A4D41]">
+                        {course.materials.videos > 0 && (
+                          <span className="flex items-center gap-1">
+                            <Video className="w-3.5 h-3.5 text-[#8C3A27]" />
+                            <span>{course.materials.videos} Videos</span>
+                          </span>
+                        )}
+                        {course.materials.files > 0 && (
+                          <span className="flex items-center gap-1">
+                            <FileText className="w-3.5 h-3.5 text-[#8C3A27]" />
+                            <span>{course.materials.files} Notes</span>
+                          </span>
+                        )}
+                      </div>
+
+                    </div>
+                  </div>
+
+                  {/* Actions Footer */}
+                  <div className="p-6 pt-0 space-y-2.5">
+                    <button
+                      onClick={() => setSelectedCourse(course)}
+                      className="w-full btn-terracotta-outline-pill text-xs py-2.5 justify-center font-bold cursor-pointer"
+                    >
+                      <span>Read Full Course Details</span>
+                      <BookOpen className="w-3.5 h-3.5" />
+                    </button>
+                    
+                    <button
+                      onClick={() => navigate('/contact')}
+                      className="w-full btn-terracotta-pill text-xs py-2.5 justify-center font-bold cursor-pointer"
+                    >
+                      <span>Enroll Now (₹{course.price})</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+  );
+
   return (
     <div className="space-y-0 relative min-h-screen bg-[#FFFDF8]">
       
-      {/* 1. HERO HEADER SECTION */}
-      <section className="section-mottled-parchment py-16 md:py-20 text-center px-4 sm:px-6 lg:px-8 border-b border-[#D5C3B0]/40">
-        <div className="max-w-5xl mx-auto space-y-4">
-          <h1 className="font-serif-header text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold text-[#221814] leading-tight whitespace-nowrap">
+      {/* 1. INTRO + QUICK START */}
+      <section className="pt-14 pb-10 md:pt-20 md:pb-14 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-5xl mx-auto text-center space-y-5">
+          <p className="text-xs font-bold tracking-[0.3em] text-[#8C3A27]">LEARN · PRACTISE · SUCCEED</p>
+          <h1 className="font-serif-header text-4xl sm:text-5xl md:text-6xl font-extrabold text-[#221814] leading-tight">
             Digital Learning &amp; Study Resources
           </h1>
-          <p className="font-serif italic text-base sm:text-lg text-[#3D3028] font-semibold max-w-3xl mx-auto leading-relaxed">
-            Access recorded and live classes, free study materials, subject notes, micro-syllabus breakdowns, and live test series on Android &amp; iOS.
+          <p className="font-['Kalam'] text-lg sm:text-xl text-[#5C4028] max-w-2xl mx-auto leading-relaxed">
+            Free syllabus, previous year papers, notes and videos, with structured courses when you are ready for more.
           </p>
-        </div>
-      </section>
-
-      {/* 3. SEARCH & CATEGORY FILTER BAR FOR COURSES & RECORDED MODULES */}
-      <section 
-        className="section-clean-parchment py-3 px-4 sm:px-6 lg:px-8 border-b border-[#D5C3B0] sticky z-20 bg-[#FAF6EE] shadow-xs m-0 mt-0"
-        style={{ top: 'var(--site-header-height)' }}
-      >
-        <div className="max-w-7xl mx-auto flex items-center gap-2 sm:gap-3 w-full overflow-hidden">
-          
-          {/* Search Input */}
-          <div className="relative w-36 sm:w-44 shrink-0">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#7A6B5D]" />
-            <input
-              type="text"
-              placeholder="Search..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-6 py-2 bg-[#FAF6EE] border border-[#D5C3B0] rounded-xl text-xs text-[#221814] placeholder-[#7A6B5D] focus:outline-hidden focus:border-[#8C3A27] focus:ring-1 focus:ring-[#8C3A27] transition-all font-medium"
-            />
-            {searchQuery && (
-              <button 
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#7A6B5D] hover:text-[#8C3A27]"
-              >
-                <X className="w-3.5 h-3.5" />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 text-left">
+            {[
+              { Icon: BookOpen, t: 'Free Study Material', d: 'Syllabus, PYQs, notes & guides', target: 'study-material' },
+              { Icon: PlayCircle, t: 'Watch Free Videos', d: 'Lessons from our YouTube channel', target: 'watch' },
+              { Icon: GraduationCap, t: 'Courses & Programs', d: 'Structured video courses', target: 'courses-catalog-section' },
+            ].map(({ Icon, t, d, target }) => (
+              <button key={target} type="button"
+                onClick={() => document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                className="group flex items-center gap-4 p-4 rounded-2xl bg-[#FEFAF0] border-[2.5px] border-[#2A1E18] shadow-[4px_4px_0_#8C3A27] hover:-translate-y-0.5 transition cursor-pointer">
+                <span className="w-12 h-12 shrink-0 rounded-xl bg-[#8C3A27] text-[#FEFAF0] flex items-center justify-center"><Icon className="w-6 h-6" /></span>
+                <span className="min-w-0">
+                  <span className="block font-serif-header text-xl font-bold text-[#221814] leading-tight">{t}</span>
+                  <span className="block text-xs text-[#5C4028] font-medium mt-0.5">{d}</span>
+                </span>
               </button>
-            )}
+            ))}
           </div>
-
-          {/* Category Filter Pills — Interactive Horizontal Scroll */}
-          <div className="relative flex items-center flex-1 min-w-0 mx-1 sm:mx-2">
-            {/* Scroll Left Button */}
-            <button
-              type="button"
-              onClick={() => {
-                const elem = document.getElementById('resources-category-pills-scroll');
-                if (elem) elem.scrollBy({ left: -220, behavior: 'smooth' });
-              }}
-              className="p-1 rounded-full bg-[#8C3A27]/10 hover:bg-[#8C3A27] text-[#8C3A27] hover:text-white transition-all shrink-0 mr-1 flex items-center justify-center cursor-pointer border border-[#8C3A27]/20 shadow-xs"
-              title="Scroll Left"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-            </button>
-
-            {/* Horizontal Scroll Track */}
-            <div 
-              id="resources-category-pills-scroll"
-              className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto py-1.5 flex-1 min-w-0 scroll-smooth scrollbar-thin scrollbar-thumb-[#8C3A27]/30 scrollbar-track-transparent"
-            >
-              {categories.map((cat) => {
-                const isVideoCourses = cat.id === 'VIDEO_COURSES' || cat.isScrollTarget;
-                const isActive = selectedCategory === cat.id;
-
-                return (
-                  <button
-                    key={cat.id}
-                    onClick={() => handleCategoryClick(cat)}
-                    className={`whitespace-nowrap px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-serif font-bold tracking-wide transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${
-                      isVideoCourses
-                        ? isActive
-                          ? 'bg-[#8C3A27] text-white shadow-sm ring-2 ring-[#D4AF37]'
-                          : 'bg-[#8C3A27]/10 text-[#8C3A27] border border-[#8C3A27]/40 hover:bg-[#8C3A27] hover:text-white'
-                        : isActive
-                          ? 'bg-[#8C3A27] text-white shadow-sm'
-                          : 'bg-[#FAF6EE] text-[#3D3028] border border-[#D5C3B0] hover:border-[#8C3A27] hover:bg-[#F4ECE1]'
-                    }`}
-                  >
-                    {isVideoCourses && <Video className="w-3.5 h-3.5 shrink-0" />}
-                    <span>{cat.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Scroll Right Button */}
-            <button
-              type="button"
-              onClick={() => {
-                const elem = document.getElementById('resources-category-pills-scroll');
-                if (elem) elem.scrollBy({ left: 220, behavior: 'smooth' });
-              }}
-              className="p-1 rounded-full bg-[#8C3A27]/10 hover:bg-[#8C3A27] text-[#8C3A27] hover:text-white transition-all shrink-0 ml-1 flex items-center justify-center cursor-pointer border border-[#8C3A27]/20 shadow-xs"
-              title="Scroll Right"
-            >
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
         </div>
       </section>
 
-      {/* 4. DYNAMIC GOOGLE SHEET CMS STUDY RESOURCES & ARTICLES SECTION */}
-      <section id="downloads-vault-section" className="py-12 md:py-16 px-4 sm:px-6 lg:px-8 bg-[#FAF6EE] border-b border-[#D5C3B0]/40 scroll-mt-24">
-        <div className="max-w-7xl mx-auto space-y-8">
-          
+      {/* 2. FREE STUDY MATERIAL */}
+      <section id="study-material" className="py-10 md:py-14 px-4 sm:px-6 lg:px-8 scroll-mt-24">
+        <div className="max-w-6xl mx-auto space-y-10">
+          <div className="text-center space-y-2">
+            <h2 className="font-serif-header text-4xl md:text-5xl font-extrabold text-[#221814]">Free Study Material</h2>
+            <p className="font-['Kalam'] text-lg text-[#5C4028]">Start with the syllabus and past papers, then go deeper with notes.</p>
+          </div>
 
-
-          {/* LOADING STATE */}
           {cmsLoading && nonSyllabusResources.length === 0 && (
-            <div className="py-12 text-center space-y-3">
+            <div className="py-10 text-center space-y-3">
               <Loader2 className="w-8 h-8 text-[#8C3A27] animate-spin mx-auto" />
-              <p className="text-xs font-serif italic text-[#7A6B5D] font-bold">
-                Fetching study resources from Content CMS...
-              </p>
+              <p className="text-xs font-serif italic text-[#7A6B5D] font-bold">Loading study material...</p>
             </div>
           )}
 
-          {/* CONTENT GRID */}
-          {(showSyllabusFolderInMain || showPYQFolderInMain || filteredNonSyllabusResources.length > 0) ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {(showSyllabusFolderInMain || showPYQFolderInMain) && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
               {/* 1. DYNAMIC UPSC SYLLABUS FOLDER HUB CARD */}
               {showSyllabusFolderInMain && (
                 <Link 
@@ -1915,6 +1951,13 @@ export default function ResourcesPage({ navigate, folder, pyqYear, pyqStage, pyq
                 </Link>
               )}
 
+            </div>
+          )}
+
+          {filteredNonSyllabusResources.length > 0 && (
+            <div className="space-y-5">
+              <h3 className="font-serif-header text-3xl font-bold text-[#221814] text-center">Notes &amp; Strategy Guides</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {/* 3. NON-SYLLABUS STUDY RESOURCES (PYQs, Notes, Strategy Guides) */}
               {filteredNonSyllabusResources.map((item, idx) => {
                 const title = item.Title || item.title || 'Untitled Resource';
@@ -2017,161 +2060,67 @@ export default function ResourcesPage({ navigate, folder, pyqYear, pyqStage, pyq
                   </Link>
                 );
               })}
-            </div>
-          ) : !cmsLoading && (
-            /* EMPTY STATE FALLBACK */
-            <div className="card-parchment-3d p-8 text-center max-w-xl mx-auto space-y-3 bg-[#FFFDF8] border border-[#D5C3B0] rounded-2xl">
-              <FileText className="w-10 h-10 text-[#8C3A27] mx-auto opacity-80" />
-              <h4 className="font-serif-header text-lg font-bold text-[#221814]">
-                {searchQuery ? 'No Resources Found' : 'Study Resources Updating'}
-              </h4>
-              <p className="text-xs sm:text-sm font-serif italic text-[#5C4028] font-bold leading-relaxed">
-                {searchQuery
-                  ? `No resources matched "${searchQuery}". Try a different keyword or reset filters.`
-                  : 'Comprehensive study notes and articles are synchronized directly from our Content CMS. Check back regularly or explore our courses below.'}
-              </p>
+              </div>
             </div>
           )}
 
+          {!cmsLoading && !showSyllabusFolderInMain && !showPYQFolderInMain && filteredNonSyllabusResources.length === 0 && (
+            <p className="text-center font-['Kalam'] text-lg text-[#5C4028]">Study material is being updated. Check back soon, or explore the videos and courses below.</p>
+          )}
         </div>
       </section>
 
-      {/* GLOWING GHEE LAMP / FLAME DIVIDER */}
-      <SectionDivider />
+      {/* 3. WATCH FREE: YOUTUBE TABLET */}
+      <div id="watch" className="scroll-mt-24"><PhoneVideoPlayer /></div>
 
-      {/* 5. COURSES CATALOG GRID */}
-      <section id="courses-catalog-section" className="section-clean-parchment py-12 px-4 sm:px-6 lg:px-8 border-b border-[#D5C3B0]/30 scroll-mt-24">
-        <div className="max-w-7xl mx-auto space-y-8">
-          
-          {/* Section Header with Title & Tagline */}
-          <div className="text-center space-y-2 max-w-3xl mx-auto pb-6 border-b border-[#D5C3B0]/60">
-            <h2 className="font-serif-header text-3xl sm:text-4xl font-extrabold text-[#221814]">
-              Video Courses &amp; Learning Programs
-            </h2>
-            <p className="text-xs sm:text-sm text-[#3D3028] font-sans font-medium">
-              Comprehensive recorded video lectures, subject masterclasses, and structured preparation modules
-            </p>
+      {/* 4. COURSES, GROUPED (no filter) */}
+      <section id="courses-catalog-section" className="py-10 md:py-14 px-4 sm:px-6 lg:px-8 scroll-mt-24">
+        <div className="max-w-7xl mx-auto space-y-12">
+          <div className="text-center space-y-2 max-w-3xl mx-auto">
+            <h2 className="font-serif-header text-4xl md:text-5xl font-extrabold text-[#221814]">Video Courses &amp; Programs</h2>
+            <p className="font-['Kalam'] text-lg text-[#5C4028]">Recorded lectures, masterclasses and structured modules, grouped by what you are preparing for.</p>
           </div>
-          
-          {filteredCourses.length === 0 ? (
-            <div className="text-center py-16 card-parchment-3d max-w-lg mx-auto space-y-4">
-              <BookOpen className="w-12 h-12 text-[#8C3A27] mx-auto opacity-50" />
-              <h3 className="font-serif-header text-xl font-bold text-[#221814]">No Courses Found</h3>
-              <p className="text-xs text-[#3D3028]">Try clearing your search term or selecting a different category filter.</p>
-              <button
-                onClick={() => { setSelectedCategory('ALL'); setSearchQuery(''); }}
-                className="btn-terracotta-pill text-xs py-2 px-6"
-              >
-                Reset Filters
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {filteredCourses.map((course) => (
-                <div 
-                  key={course.id} 
-                  className="card-parchment-3d overflow-hidden flex flex-col justify-between group hover:shadow-xl transition-all duration-300 border border-[#D5C3B0]/60"
-                >
-                  <div>
-                    {/* Course Banner Artwork Image */}
-                    <div className="relative aspect-16/9 overflow-hidden bg-[#E8DEC9] border-b border-[#D5C3B0]/40">
-                      <img 
-                        src={course.imageUrl} 
-                        alt={course.title}
-                        loading="lazy"
-                        decoding="async"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        onError={(e) => {
-                          e.target.onerror = null;
-                          e.target.src = 'https://ali-cdn-cp-assets-public.classplus.co/daman-bot/XmceKP96T9Hg.png';
-                        }}
-                      />
-                      
-                      {/* Price Badge */}
-                      <div className="absolute top-3 right-3 bg-[#221814]/90 backdrop-blur-md text-amber-300 px-3 py-1 rounded-lg border border-amber-500/30 text-xs font-serif font-extrabold shadow-lg">
-                        ₹{course.price.toLocaleString('en-IN')}
-                      </div>
 
-                      {/* Category Badge */}
-                      <div className="absolute bottom-3 left-3 bg-[#8C3A27]/90 text-white px-2.5 py-0.5 rounded-md text-[10px] font-serif font-bold uppercase tracking-wider">
-                        {course.category}
-                      </div>
-                    </div>
-
-                    {/* Content Section */}
-                    <div className="p-6 space-y-4">
-                      
-                      {/* Duration & Subscribers Pills */}
-                      <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium text-[#7A6B5D]">
-                        <span className="flex items-center gap-1 bg-[#FAF6EE] px-2.5 py-1 rounded-md border border-[#D5C3B0]/40">
-                          <Clock className="w-3 h-3 text-[#8C3A27]" />
-                          <span>{course.duration}</span>
-                        </span>
-                        {course.subscribers > 0 && (
-                          <span className="flex items-center gap-1 bg-[#FAF6EE] px-2.5 py-1 rounded-md border border-[#D5C3B0]/40">
-                            <Users className="w-3 h-3 text-[#8C3A27]" />
-                            <span>{course.subscribers} Aspirants</span>
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Course Title */}
-                      <h3 className="font-serif-header text-xl font-bold text-[#221814] line-clamp-2 leading-snug group-hover:text-[#8C3A27] transition-colors">
-                        {course.title}
-                      </h3>
-
-                      {/* Brief Description */}
-                      <p className="text-xs text-[#3D3028] leading-relaxed font-sans font-medium line-clamp-3">
-                        {course.description}
-                      </p>
-
-                      {/* Learning Materials Breakdown */}
-                      <div className="pt-2 flex items-center gap-4 text-[11px] font-semibold text-[#5A4D41]">
-                        {course.materials.videos > 0 && (
-                          <span className="flex items-center gap-1">
-                            <Video className="w-3.5 h-3.5 text-[#8C3A27]" />
-                            <span>{course.materials.videos} Videos</span>
-                          </span>
-                        )}
-                        {course.materials.files > 0 && (
-                          <span className="flex items-center gap-1">
-                            <FileText className="w-3.5 h-3.5 text-[#8C3A27]" />
-                            <span>{course.materials.files} Notes</span>
-                          </span>
-                        )}
-                      </div>
-
-                    </div>
-                  </div>
-
-                  {/* Actions Footer */}
-                  <div className="p-6 pt-0 space-y-2.5">
-                    <button
-                      onClick={() => setSelectedCourse(course)}
-                      className="w-full btn-terracotta-outline-pill text-xs py-2.5 justify-center font-bold cursor-pointer"
-                    >
-                      <span>Read Full Course Details</span>
-                      <BookOpen className="w-3.5 h-3.5" />
-                    </button>
-                    
-                    <button
-                      onClick={() => navigate('/contact')}
-                      className="w-full btn-terracotta-pill text-xs py-2.5 justify-center font-bold cursor-pointer"
-                    >
-                      <span>Enroll Now (₹{course.price})</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+          {COURSE_GROUPS.map((g) => {
+            const list = coursesData.filter((c) => c.category === g.id);
+            if (list.length === 0) return null;
+            const open = !!expandedGroups[g.id];
+            const shown = open ? list : list.slice(0, 3);
+            return (
+              <div key={g.id} className="space-y-6">
+                <div className="flex items-end justify-between gap-3 border-b-2 border-[#2A1E18]/15 pb-2">
+                  <h3 className="font-serif-header text-3xl font-bold text-[#8C3A27]">{g.label}</h3>
+                  <span className="text-xs font-bold text-[#5C4028]">{list.length} {list.length === 1 ? 'course' : 'courses'}</span>
                 </div>
-              ))}
-            </div>
-          )}
-
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                  {shown.map((course) => renderCourse(course))}
+                </div>
+                {list.length > 3 && (
+                  <div className="text-center">
+                    <button type="button" onClick={() => setExpandedGroups((p) => ({ ...p, [g.id]: !open }))}
+                      className="btn-terracotta-outline-pill text-sm py-2.5 px-6 font-bold cursor-pointer">
+                      {open ? 'Show fewer' : `Show all ${list.length} courses`}
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </section>
 
-      {/* GLOWING GHEE LAMP / FLAME DIVIDER */}
-      <SectionDivider />
+      {/* 5. HELP / NEXT STEP */}
+      <section className="py-14 md:py-20 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-4xl mx-auto text-center space-y-5 rounded-3xl bg-[#FEFAF0] border-[3px] border-[#2A1E18] p-8 md:p-12" style={{ boxShadow: '8px 8px 0 #8C3A27' }}>
+          <h2 className="font-serif-header text-4xl md:text-5xl font-extrabold text-[#221814]">Not sure where to start?</h2>
+          <p className="font-['Kalam'] text-xl text-[#5C4028]">Talk to a mentor, or join the free channels for daily quizzes and updates.</p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button type="button" onClick={() => navigate('/contact')} className="btn-terracotta-pill text-sm py-3 px-7 font-bold cursor-pointer">Talk to a Mentor</button>
+            <a href="https://whatsapp.com/channel/0029VbB3qcSE50UaECuWi52o" target="_blank" rel="noopener noreferrer" className="btn-terracotta-outline-pill text-sm py-3 px-7 font-bold no-underline">WhatsApp Channel</a>
+            <a href="https://t.me/egurukulamforias" target="_blank" rel="noopener noreferrer" className="btn-terracotta-outline-pill text-sm py-3 px-7 font-bold no-underline">Telegram</a>
+          </div>
+        </div>
+      </section>
 
       {/* 6. FULL COURSE DETAILS IN-SITE MODAL DRAWER */}
       {selectedCourse && (
