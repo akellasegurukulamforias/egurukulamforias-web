@@ -159,6 +159,18 @@ export default function handler(req) {
       }
     }
 
+    // Crawler-readable content: put this page's heading, text, links and breadcrumbs inside the
+    // root element. React replaces it when the app starts. Other routes get the block cleared.
+    const homeMeta = (routeMetadata && routeMetadata.__home__) || null;
+    const seoBody = (meta && meta.body) || (target === '/' && homeMeta ? homeMeta.body : '') || '';
+    html = html.replace(
+      /<div id="root">(?:<!--seo:start-->[\s\S]*?<!--seo:end-->)?<\/div>/,
+      () => `<div id="root"><!--seo:start-->${seoBody}<!--seo:end--></div>`
+    );
+    if (meta && meta.ld) {
+      html = html.replace('</head>', () => `  ${meta.ld}\n  </head>`);
+    }
+
     const isKnown = !!meta || KNOWN_PATHS.has(cleanPath) || KNOWN_PATHS.has(target) ||
       DETAIL_PREFIXES.some((pre) => cleanPath.startsWith(pre));
     if (!isKnown) {

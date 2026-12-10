@@ -88,6 +88,77 @@ function isItemActive(obj) {
   return true;
 }
 
+
+// ---------------------------------------------------------------------------
+// Crawler-readable page content (SEO)
+// The app is a single-page app, so the file Google downloads first is an empty shell.
+// These helpers put the page heading, summary, breadcrumbs and links inside <div id="root">
+// as plain HTML. React replaces it the moment the app starts, so visitors see no difference.
+// Only text the page already shows (title, summary) is used. Nothing is hidden.
+// ---------------------------------------------------------------------------
+const SEO_START = '<!--seo:start-->';
+const SEO_END = '<!--seo:end-->';
+
+const MAIN_NAV = [
+  ['Home', '/'],
+  ['Programs', '/programs'],
+  ['Current Affairs', '/current-affairs'],
+  ['Resources', '/resources'],
+  ['Test Series', '/test-series'],
+  ['About', '/about'],
+  ['Contact', '/contact']
+];
+
+function seoLink(name, urlPath) {
+  return `<a href="${escapeAttr(urlPath)}">${escapeHtml(name)}</a>`;
+}
+
+function buildBreadcrumbLd(id, crumbs) {
+  if (!crumbs || crumbs.length < 2) return '';
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((c, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: c.name,
+      item: `${BASE_URL}${c.path === '/' ? '/' : c.path}`
+    }))
+  };
+  const json = JSON.stringify(data).replace(/</g, '\\u003c');
+  return `<script type="application/ld+json" id="${id}">${json}</script>`;
+}
+
+function buildSeoBody({ h1, paras = [], sections = [], crumbs = [], links = [], linksHeading = '' }) {
+  const parts = ['<main data-seo-prerender="1">'];
+  if (crumbs.length > 1) {
+    parts.push('<nav aria-label="Breadcrumb"><ol>' +
+      crumbs.map((c) => `<li>${seoLink(c.name, c.path)}</li>`).join('') + '</ol></nav>');
+  }
+  parts.push(`<h1>${escapeHtml(h1)}</h1>`);
+  for (const t of paras) if (t) parts.push(`<p>${escapeHtml(t)}</p>`);
+  for (const sec of sections) {
+    parts.push(`<section><h2>${escapeHtml(sec.h2)}</h2>` +
+      (sec.paras || []).map((t) => `<p>${escapeHtml(t)}</p>`).join('') +
+      ((sec.bullets && sec.bullets.length) ? '<ul>' + sec.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join('') + '</ul>' : '') +
+      '</section>');
+  }
+  if (links.length) {
+    parts.push(`<section>${linksHeading ? `<h2>${escapeHtml(linksHeading)}</h2>` : ''}<ul>` +
+      links.map((l) => `<li>${seoLink(l.name, l.path)}</li>`).join('') + '</ul></section>');
+  }
+  parts.push('<nav aria-label="Main">' + MAIN_NAV.map(([n, p]) => seoLink(n, p)).join(' ') + '</nav>');
+  parts.push('</main>');
+  return parts.join('');
+}
+
+// Put the SEO block inside <div id="root"> (replacing an older block if there is one)
+export function withSeoBody(html, bodyHtml) {
+  const re = /<div id="root">(?:<!--seo:start-->[\s\S]*?<!--seo:end-->)?<\/div>/;
+  if (!re.test(html)) return html;
+  return html.replace(re, () => `<div id="root">${SEO_START}${bodyHtml || ''}${SEO_END}</div>`);
+}
+
 /**
  * Replaces the metadata in index.html with the route-specific metadata.
  */
@@ -197,6 +268,10 @@ export function injectRouteMetadata(baseHtml, meta) {
     );
   }
 
+  // 13. Crawler-readable content and breadcrumb data (SEO)
+  if (meta.body) html = withSeoBody(html, meta.body);
+  if (meta.ld) html = html.replace('</head>', `  ${meta.ld}\n  </head>`);
+
   return html;
 }
 
@@ -254,8 +329,8 @@ const STATIC_PAGE_METAS = [
   },
   {
     routePath: '/about',
-    title: "About Us | e-Gurukulam for IAS",
-    description: "Learn about Sri Akella Raghavendra, Founder and Chief Mentor of e-Gurukulam for IAS, and our dedicated pedagogical philosophy for UPSC Civil Services mentoring.",
+    title: "Akella Raghavendra | About e-Gurukulam for IAS",
+    description: "Meet Akella Raghavendra, founder and mentor of e-Gurukulam for IAS. Read his story, vision and mentoring approach for UPSC Civil Services aspirants.",
     canonicalUrl: `${BASE_URL}/about`,
     imageUrl: DEFAULT_IMAGE,
     ogType: 'website'
@@ -311,6 +386,8 @@ export function generateRoutesHtml() {
 
   const routesToGenerate = [];
   const metadataMap = {};
+  const caList = [];
+  const resList = [];
 
   // 1. Process Static Pages
   for (const page of STATIC_PAGE_METAS) {
@@ -355,6 +432,7 @@ export function generateRoutesHtml() {
 
     routesToGenerate.push(metaObj);
     metadataMap[routePath] = metaObj;
+    caList.push({ metaObj, fullTitle: title, summary: rawSummary });
   }
 
   // 3. Process Resources
@@ -463,12 +541,166 @@ export function generateRoutesHtml() {
 
     routesToGenerate.push(metaObj);
     metadataMap[canonicalPath] = metaObj;
+    resList.push({ metaObj, fullTitle: title, summary: rawSummary, isPYQ, canonicalPath });
     if (metaObj.aliases) {
       for (const alias of metaObj.aliases) {
         metadataMap[alias] = metaObj;
       }
     }
   }
+
+
+  // 3b. Crawler-readable content, breadcrumbs and links for every page (SEO)
+  const HOME = { name: 'Home', path: '/' };
+  const CA_CRUMB = { name: 'Current Affairs', path: '/current-affairs' };
+  const RES_CRUMB = { name: 'Resources', path: '/resources' };
+  const PYQ_CRUMB = { name: 'Previous Year Questions', path: '/resources/pyqs' };
+  const stripSuffix = (t) => String(t || '').replace(/\s*\|\s*e-Gurukulam( for IAS)?\s*$/i, '');
+  const neighbours = (list, i, n) => {
+    const out = [];
+    for (let k = 1; out.length < n && k < list.length; k++) {
+      const a = list[(i + k) % list.length];
+      if (a && !out.includes(a)) out.push(a);
+    }
+    return out;
+  };
+
+  // Current affairs articles
+  const caLinks = caList.map((it) => ({ name: it.fullTitle, path: it.metaObj.routePath }));
+  caList.forEach((it, i) => {
+    const m = it.metaObj;
+    const crumbs = [HOME, CA_CRUMB, { name: it.fullTitle, path: m.routePath }];
+    m.body = buildSeoBody({
+      h1: it.fullTitle,
+      paras: [it.summary],
+      crumbs,
+      links: neighbours(caLinks, i, 6),
+      linksHeading: 'More current affairs'
+    });
+    m.ld = buildBreadcrumbLd('ca-breadcrumbs-jsonld', crumbs);
+  });
+
+  // PYQ hierarchy: group leaf papers by year and stage
+  const pyqTree = {};
+  const pyqLeafRe = /^\/resources\/pyqs\/(\d{4})\/(mains|prelims)\/(.+)$/;
+  for (const it of resList) {
+    const mm = it.canonicalPath.match(pyqLeafRe);
+    if (!mm) continue;
+    const [, y, st, leafSlug] = mm;
+    pyqTree[y] = pyqTree[y] || {};
+    pyqTree[y][st] = pyqTree[y][st] || [];
+    pyqTree[y][st].push({ name: it.fullTitle, path: it.canonicalPath, slug: leafSlug });
+  }
+  const years = Object.keys(pyqTree).sort((a, b) => b.localeCompare(a));
+
+  // Resource detail pages
+  const resLinks = resList.filter((it) => !it.isPYQ).map((it) => ({ name: it.fullTitle, path: it.canonicalPath }));
+  resList.forEach((it, i) => {
+    const m = it.metaObj;
+    const mm = it.canonicalPath.match(pyqLeafRe);
+    let crumbs;
+    let links;
+    if (mm) {
+      const [, y, st] = mm;
+      crumbs = [HOME, RES_CRUMB, PYQ_CRUMB, { name: y, path: `/resources/pyqs/${y}` }, { name: st === 'prelims' ? 'Prelims' : 'Mains', path: `/resources/pyqs/${y}/${st}` }, { name: it.fullTitle, path: it.canonicalPath }];
+      links = pyqTree[y][st].filter((x) => x.path !== it.canonicalPath).slice(0, 10).map((x) => ({ name: x.name, path: x.path }));
+      links.unshift({ name: `All ${st === 'prelims' ? 'Prelims' : 'Mains'} papers of ${y}`, path: `/resources/pyqs/${y}/${st}` });
+    } else {
+      crumbs = [HOME, RES_CRUMB, { name: it.fullTitle, path: it.canonicalPath }];
+      const idx = resLinks.findIndex((x) => x.path === it.canonicalPath);
+      links = neighbours(resLinks, idx < 0 ? 0 : idx, 6);
+    }
+    m.body = buildSeoBody({ h1: it.fullTitle, paras: [it.summary], crumbs, links, linksHeading: 'More resources' });
+    m.ld = buildBreadcrumbLd('resource-breadcrumbs-jsonld', crumbs);
+  });
+
+  // PYQ level pages (year, stage, general studies). They have their own address but no own entry yet.
+  const addLevelPage = (routePath, title, description, h1, links, crumbs) => {
+    if (metadataMap[routePath]) return;
+    const metaObj = {
+      routePath,
+      canonicalUrl: `${BASE_URL}${routePath}`,
+      title: buildTitle(title),
+      description,
+      imageUrl: DEFAULT_IMAGE,
+      ogType: 'website'
+    };
+    metaObj.body = buildSeoBody({ h1, paras: [description], crumbs, links, linksHeading: 'Question papers' });
+    metaObj.ld = buildBreadcrumbLd('seo-breadcrumbs-jsonld', crumbs);
+    routesToGenerate.push(metaObj);
+    metadataMap[routePath] = metaObj;
+  };
+  for (const y of years) {
+    const yPath = `/resources/pyqs/${y}`;
+    const yCrumbs = [HOME, RES_CRUMB, PYQ_CRUMB, { name: y, path: yPath }];
+    const stages = Object.keys(pyqTree[y]).sort();
+    const yearLinks = [];
+    for (const st of stages) {
+      const label = st === 'prelims' ? 'Prelims' : 'Mains';
+      yearLinks.push({ name: `UPSC ${label} ${y}`, path: `${yPath}/${st}` });
+    }
+    for (const st of stages) yearLinks.push(...pyqTree[y][st].map((x) => ({ name: x.name, path: x.path })));
+    addLevelPage(yPath, `UPSC Previous Year Questions ${y}`,
+      `UPSC Civil Services Examination ${y} question papers, grouped by stage and paper, with a link to each paper.`,
+      `UPSC Previous Year Questions ${y}`, yearLinks, yCrumbs);
+    for (const st of stages) {
+      const label = st === 'prelims' ? 'Prelims' : 'Mains';
+      const sPath = `${yPath}/${st}`;
+      const sCrumbs = [...yCrumbs, { name: label, path: sPath }];
+      addLevelPage(sPath, `UPSC ${label} ${y} Question Papers`,
+        `UPSC ${label} ${y} previous year question papers, listed paper by paper.`,
+        `UPSC ${label} ${y} Question Papers`,
+        pyqTree[y][st].map((x) => ({ name: x.name, path: x.path })), sCrumbs);
+      if (st === 'mains') {
+        const gs = pyqTree[y][st].filter((x) => /^general-studies/.test(x.slug));
+        if (gs.length) {
+          addLevelPage(`${sPath}/general-studies`, `UPSC Mains ${y} General Studies Papers`,
+            `UPSC Mains ${y} General Studies question papers, listed paper by paper.`,
+            `UPSC Mains ${y} General Studies Papers`,
+            gs.map((x) => ({ name: x.name, path: x.path })), [...sCrumbs, { name: 'General Studies', path: `${sPath}/general-studies` }]);
+        }
+      }
+    }
+  }
+
+  // Main pages (static) use the text that is already in the app
+  const programLinks = LANDING_PATHS.map((rp) => ({ name: LANDING_PAGES[rp].h1, path: rp }));
+  for (const page of STATIC_PAGE_METAS) {
+    const rp = page.routePath;
+    if (rp === '/apply') continue; // its canonical is /contact
+    const land = LANDING_PAGES[rp];
+    const h1 = land ? land.h1 : stripSuffix(page.title);
+    const crumbs = rp.startsWith('/resources/') ? [HOME, RES_CRUMB, { name: h1, path: rp }] : [HOME, { name: h1, path: rp }];
+    let links = [];
+    let linksHeading = '';
+    if (rp === '/current-affairs') { links = caLinks; linksHeading = 'Current affairs'; }
+    else if (rp === '/resources') {
+      links = [{ name: 'Previous Year Questions', path: '/resources/pyqs' }, ...resLinks];
+      linksHeading = 'Study resources';
+    } else if (rp === '/resources/pyqs') {
+      links = years.map((y) => ({ name: `UPSC Previous Year Questions ${y}`, path: `/resources/pyqs/${y}` }));
+      linksHeading = 'Question papers by year';
+    } else if (rp === '/programs') { links = programLinks; linksHeading = 'Our programs'; }
+    page.body = buildSeoBody({
+      h1,
+      paras: land ? land.intro : [page.description],
+      sections: land ? land.sections.map((sec) => ({ h2: sec.h2, paras: sec.paras || [], bullets: sec.bullets || [] })) : [],
+      crumbs,
+      links,
+      linksHeading
+    });
+    page.ld = buildBreadcrumbLd('seo-breadcrumbs-jsonld', crumbs);
+  }
+
+  // Home page body. Stored separately: the home page file is the master template.
+  const homeDescMatch = masterHtml.match(/<meta\s+name=["']description["']\s+content=["']([^"']*)["']/i);
+  const homeBody = buildSeoBody({
+    h1: "Akella Raghavendra's e-Gurukulam for IAS",
+    paras: [homeDescMatch ? homeDescMatch[1] : ''],
+    links: [...programLinks, ...caLinks.slice(0, 12)],
+    linksHeading: 'Programs and latest current affairs'
+  });
+  metadataMap.__home__ = { body: homeBody };
 
   // 4. Generate Physical HTML files in dist/
   let fileCount = 0;
@@ -489,6 +721,9 @@ export function generateRoutesHtml() {
       fileCount += 2;
     }
   }
+
+  // Home page: add the crawler-readable block to the master file (the edge function clears it on other routes)
+  fs.writeFileSync(masterHtmlPath, withSeoBody(masterHtml, homeBody), 'utf8');
 
   // Write metadata lookup for edge template fallback
   fs.mkdirSync(path.dirname(METADATA_OUT), { recursive: true });

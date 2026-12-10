@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Send, CheckCircle, X } from 'lucide-react';
 import { sanitizePayload, isSpamBot, isRateLimited, isValidPhone, isValidEmail } from '../utils/sanitize';
+import { trackEvent } from '../utils/analytics';
 
 export function ApplyModal({ isOpen, onClose }) {
   const formMountedAt = useRef(Date.now());
@@ -93,6 +94,7 @@ export function ApplyModal({ isOpen, onClose }) {
         body: JSON.stringify(sanitizedPayload),
       });
 
+      trackEvent('generate_lead', { form_name: 'apply_form' });
       setStatus('success');
       setHoneypot('');
       setFormData({
