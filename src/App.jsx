@@ -19,6 +19,7 @@ import ResourcesPage from './pages/ResourcesPage';
 import ConnectPage from './pages/ConnectPage';
 import CurrentAffairsDetailPage from './pages/CurrentAffairsDetailPage';
 import ResourceDetailPage from './pages/ResourceDetailPage';
+import { trackEvent, classifyClick } from './utils/analytics';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -250,8 +251,8 @@ export default function App() {
           description: "Connect with Akella Raghavendra's e-Gurukulam for IAS. Book a personal mentorship appointment, enquire about admissions, or visit our Hyderabad center."
         },
         '/about': {
-          title: "About Us | Akella Raghavendra's e-Gurukulam for IAS",
-          description: "Learn about Sri Akella Raghavendra, Founder and Chief Mentor of e-Gurukulam for IAS, and our dedicated pedagogical philosophy for UPSC Civil Services mentoring."
+          title: "Akella Raghavendra | About e-Gurukulam for IAS",
+          description: "Meet Akella Raghavendra, founder and mentor of e-Gurukulam for IAS. Read his story, vision and mentoring approach for UPSC Civil Services aspirants."
         },
         '/ias-with-life': {
           title: "Programs | Akella Raghavendra's e-Gurukulam for IAS",
@@ -311,6 +312,18 @@ export default function App() {
   }, [currentPath]);
 
   useScrollReveal(currentPath); // scribble-in reveal on scroll
+
+  // Key-action tracking: calls, WhatsApp, Telegram, appointment and apply clicks (GA4 events).
+  // One listener for the whole site, so no button needs to be changed.
+  useEffect(() => {
+    const onClick = (e) => {
+      const el = e.target && e.target.closest ? e.target.closest('a, button') : null;
+      const hit = classifyClick(el);
+      if (hit) trackEvent(hit.name, hit.params);
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
 
   // Authoritative SPA Route Tracking for Google Analytics 4 (GA4 Measurement ID: G-T5W96019N1)
   useEffect(() => {

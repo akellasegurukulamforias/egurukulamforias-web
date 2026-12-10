@@ -3,6 +3,7 @@ import { CheckCircle, MapPin, Phone, Mail } from 'lucide-react';
 import { sanitizePayload, isRateLimited, isValidEmail } from '../utils/sanitize';
 import { useCMSData } from '../hooks/useCMSData';
 import { getSocialIcon } from '../utils/socialIcons';
+import { trackEvent } from '../utils/analytics';
 
 // Fallback platforms matching the CMS configuration
 const FALLBACK_SOCIAL_PLATFORMS = [
@@ -519,6 +520,7 @@ export function AppointmentSection() {
       });
 
       if (isMountedRef.current) {
+        trackEvent('generate_lead', { form_name: 'appointment_form' });
         setStatus('success');
         setHoneypot('');
         setFormData(INITIAL_FORM_STATE);

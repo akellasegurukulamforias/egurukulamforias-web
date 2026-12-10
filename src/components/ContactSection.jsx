@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Send, CheckCircle, Phone, MessageSquare } from 'lucide-react';
 import { sanitizePayload, isSpamBot, isRateLimited, isValidPhone, isValidEmail } from '../utils/sanitize';
+import { trackEvent } from '../utils/analytics';
 
 export function ContactSection() {
   const formMountedAt = useRef(Date.now());
@@ -84,6 +85,7 @@ export function ContactSection() {
         body: JSON.stringify(sanitizedPayload),
       });
 
+      trackEvent('generate_lead', { form_name: 'contact_form' });
       setStatus('success');
       setHoneypot('');
       setFormData({ name: '', mobile: '', email: '', message: '', hp_trap: '', user_organization_code: '' });
