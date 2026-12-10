@@ -318,7 +318,7 @@ export function ContactSection() {
 
                 {/* 3. WhatsApp */}
                 <a 
-                  href="https://wa.me/919876543210" 
+                  href="https://wa.me/918897826108" 
                   target="_blank" 
                   rel="noopener noreferrer" 
                   aria-label="WhatsApp" 
@@ -357,7 +357,7 @@ export function ContactSection() {
 
                 {/* 6. Phone / Call */}
                 <a 
-                  href="tel:+919876543210" 
+                  href="tel:+918897826108" 
                   aria-label="Phone Call" 
                   className="social-icon w-10 h-10 rounded-full bg-[#FFFDF8] border border-[#C5A059] flex items-center justify-center text-[#8C3A27] font-bold text-sm shadow-xs hover:bg-[#8C3A27] hover:text-white hover:border-[#8C3A27] transition-all duration-300"
                 >

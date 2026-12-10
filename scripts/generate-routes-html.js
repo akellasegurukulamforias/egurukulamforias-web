@@ -130,7 +130,8 @@ function buildBreadcrumbLd(id, crumbs) {
 }
 
 function buildSeoBody({ h1, paras = [], sections = [], crumbs = [], links = [], linksHeading = '' }) {
-  const parts = ['<main data-seo-prerender="1">'];
+  // Visually hidden until React mounts (prevents a flash of unstyled text); content stays in the HTML for crawlers.
+  const parts = ['<main data-seo-prerender="1" style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">'];
   if (crumbs.length > 1) {
     parts.push('<nav aria-label="Breadcrumb"><ol>' +
       crumbs.map((c) => `<li>${seoLink(c.name, c.path)}</li>`).join('') + '</ol></nav>');
