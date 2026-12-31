@@ -244,7 +244,8 @@ export function xfactorMedia(row) {
     excerpt: row.Excerpt !== undefined ? row.Excerpt : excerptOf(content),
     image: id ? `https://drive.google.com/thumbnail?id=${id[1]}&sz=w1200` : own || row.Image || firstImage(content),
     // Show the row when there is something to watch or read
-    show: Boolean(video || hasContent || realText(row.Description || row.description)),
+    // and the row belongs to one of the three series (otherwise the site cannot place it)
+    show: /beyond|daap|answer|vijaya|patham/i.test(String(row.Section || row.section || row.Category || row.Series || row.Type || '')) && Boolean(video || hasContent || realText(row.Description || row.description)),
   };
 }
 

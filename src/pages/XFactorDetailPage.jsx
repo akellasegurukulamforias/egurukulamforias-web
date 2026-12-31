@@ -227,8 +227,8 @@ export default function XFactorDetailPage({ slug, navigate }) {
         </div>
         <article itemScope itemType={v.video ? 'https://schema.org/VideoObject' : 'https://schema.org/Article'} className="max-w-7xl mx-auto">
           <div className="xf-d-in mb-6 flex items-center justify-between gap-4 flex-wrap">{backBtn}{badges}</div>
-          <div className="grid lg:grid-cols-5 gap-8 items-start">
-            <aside className="xf-d-left lg:col-span-2 lg:sticky space-y-5" style={{ top: 'calc(var(--site-header-height, 134px) + 16px)' }}>
+          <div className={textBlock ? 'grid lg:grid-cols-5 gap-8 items-start' : 'max-w-3xl mx-auto'}>
+            <aside className={`xf-d-left space-y-5 ${textBlock ? 'lg:col-span-2 lg:sticky' : ''}`} style={{ top: 'calc(var(--site-header-height, 134px) + 16px)' }}>
               <div className="xf-player-wrap">{player}</div>
               <h1 itemProp="name" className="text-[#6C1D18] font-serif font-bold leading-tight" style={{ fontSize: 'clamp(1.6rem, 2.4vw, 2.3rem)' }}>{v.title}</h1>
               {summary}
@@ -237,10 +237,10 @@ export default function XFactorDetailPage({ slug, navigate }) {
                 {nextVideo && <Link to={`/xfactor/${nextVideo.slug}`} navigate={navigate} className="btn-terracotta-pill text-xs py-2 px-4 font-serif font-bold no-underline">Read next →</Link>}
               </div>
             </aside>
-            <div className="xf-d-right xf-notes lg:col-span-3 bg-[#FFFDF8] rounded-3xl border-2 border-[#2A1E18] p-5 sm:p-10" style={{ boxShadow: '8px 8px 0 #8C3A27' }}>
+            {textBlock && <div className="xf-d-right xf-notes lg:col-span-3 bg-[#FFFDF8] rounded-3xl border-2 border-[#2A1E18] p-5 sm:p-10" style={{ boxShadow: '8px 8px 0 #8C3A27' }}>
               <p className="text-xs font-bold tracking-[0.25em] text-[#8C3A27] mb-4 inline-flex items-center gap-2"><span className="inline-block w-8 h-[3px] bg-[#8C3A27]" />{v.video ? 'NOTES FROM THIS VIDEO' : series.label.toUpperCase()}</p>
               {textBlock}
-            </div>
+            </div>}
           </div>
           <div className="xf-d-in mt-8">{bottomNav}</div>
         </article>
