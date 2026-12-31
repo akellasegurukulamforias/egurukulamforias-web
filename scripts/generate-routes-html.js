@@ -7,6 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { LANDING_PAGES, LANDING_PATHS } from '../src/content/landingPages.js';
+import { STATIC_SEO, crumbsFor, breadcrumbLd, fitTitle, metaDescription, pyqSeo, pyqLevelSeo, pyqPaperName, syllabusSeo, syllabusName, xfactorMedia, xfactorArticleLd, realText, xfactorSeo, videoLd, toYMD } from '../src/utils/seo.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -40,22 +41,6 @@ function cleanText(str) {
     .replace(/[\r\n\t]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-}
-
-const SITE_SUFFIX = ' | e-Gurukulam for IAS';
-
-// Cut at a word boundary so Google shows a clean, complete-looking snippet.
-function clip(text, max) {
-  const t = cleanText(text);
-  if (t.length <= max) return t;
-  const cut = t.slice(0, max - 1);
-  const sp = cut.lastIndexOf(' ');
-  return (sp > max * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,;:.\-–]+$/, '') + '…';
-}
-
-// Titles: keep the whole thing near 60 characters, brand suffix always kept.
-function buildTitle(core, suffix = SITE_SUFFIX) {
-  return clip(core, 60 - suffix.length) + suffix;
 }
 
 function createSlug(text) {
@@ -104,6 +89,7 @@ const MAIN_NAV = [
   ['Programs', '/programs'],
   ['Current Affairs', '/current-affairs'],
   ['Resources', '/resources'],
+  ['XFactor', '/xfactor'],
   ['Test Series', '/test-series'],
   ['About', '/about'],
   ['Contact', '/contact']
@@ -115,16 +101,7 @@ function seoLink(name, urlPath) {
 
 function buildBreadcrumbLd(id, crumbs) {
   if (!crumbs || crumbs.length < 2) return '';
-  const data = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: crumbs.map((c, i) => ({
-      '@type': 'ListItem',
-      position: i + 1,
-      name: c.name,
-      item: `${BASE_URL}${c.path === '/' ? '/' : c.path}`
-    }))
-  };
+  const data = breadcrumbLd(crumbs);
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
   return `<script type="application/ld+json" id="${id}">${json}</script>`;
 }
@@ -269,6 +246,9 @@ export function injectRouteMetadata(baseHtml, meta) {
     );
   }
 
+  // The picture size tags describe the default share image only
+  if (imageUrl !== DEFAULT_IMAGE) html = html.replace(/\s*<meta[^>]*property=["']og:image:(?:width|height)["'][^>]*>/gi, '');
+
   // 13. Crawler-readable content and breadcrumb data (SEO)
   if (meta.body) html = withSeoBody(html, meta.body);
   if (meta.ld) html = html.replace('</head>', `  ${meta.ld}\n  </head>`);
@@ -286,89 +266,45 @@ const LANDING_PAGE_METAS = LANDING_PATHS.map((routePath) => ({
   ogType: 'website'
 }));
 
+// Titles and descriptions of the main pages come from src/utils/seo.js (same text the website uses)
 const STATIC_PAGE_METAS = [
   ...LANDING_PAGE_METAS,
-  {
-    routePath: '/programs',
-    title: "Programs: IAS Coaching and Group 1 Mentoring | e-Gurukulam",
-    description: "Online IAS coaching for UPSC with personal mentoring, and mentoring for APPSC and TGPSC Group 1. See our programs and book an appointment. Call 88978 26108.",
-    canonicalUrl: `${BASE_URL}/programs`,
+  ...Object.keys(STATIC_SEO).filter((p) => p !== '/').map((routePath) => ({
+    routePath,
+    title: STATIC_SEO[routePath].title,
+    description: STATIC_SEO[routePath].description,
+    canonicalUrl: `${BASE_URL}${routePath}`,
     imageUrl: DEFAULT_IMAGE,
     ogType: 'website'
-  },
-  {
-    routePath: '/mentorship',
-    title: "Mentorship | e-Gurukulam for IAS",
-    description: "Learn about Akella Raghavendra Sir's personalized UPSC mentorship philosophy, offering disciplined direction, strategic partnership, and individual guidance.",
-    canonicalUrl: `${BASE_URL}/mentorship`,
-    imageUrl: DEFAULT_IMAGE,
-    ogType: 'website'
-  },
-  {
-    routePath: '/current-affairs',
-    title: "Current Affairs | e-Gurukulam for IAS",
-    description: "Access daily UPSC current affairs, in-depth editorial analysis, and syllabus-mapped dispatches curated for Civil Services Examination preparation.",
-    canonicalUrl: `${BASE_URL}/current-affairs`,
-    imageUrl: DEFAULT_IMAGE,
-    ogType: 'website'
-  },
-  {
-    routePath: '/resources',
-    title: "Resources | e-Gurukulam for IAS",
-    description: "Explore authentic UPSC study resources, comprehensive civil services syllabus breakdowns, categorized previous year questions (PYQs), and prep notes.",
-    canonicalUrl: `${BASE_URL}/resources`,
-    imageUrl: DEFAULT_IMAGE,
-    ogType: 'website'
-  },
-  {
-    routePath: '/contact',
-    title: "Contact | e-Gurukulam for IAS",
-    description: "Connect with Akella Raghavendra's e-Gurukulam for IAS. Book a personal mentorship appointment, enquire about admissions, or visit our Hyderabad center.",
-    canonicalUrl: `${BASE_URL}/contact`,
-    imageUrl: DEFAULT_IMAGE,
-    ogType: 'website'
-  },
-  {
-    routePath: '/about',
-    title: "Akella Raghavendra | About e-Gurukulam for IAS",
-    description: "Meet Akella Raghavendra, founder and mentor of e-Gurukulam for IAS. Read his story, vision and mentoring approach for UPSC Civil Services aspirants.",
-    canonicalUrl: `${BASE_URL}/about`,
-    imageUrl: DEFAULT_IMAGE,
-    ogType: 'website'
-  },
-  {
-    routePath: '/test-series',
-    title: "Test Series & Sadhana | e-Gurukulam for IAS",
-    description: "Practice authentic UPSC Prelims and Mains test series, Ekadasa Sadhana mock examinations, and structured question papers with detailed answer reviews.",
-    canonicalUrl: `${BASE_URL}/test-series`,
-    imageUrl: DEFAULT_IMAGE,
-    ogType: 'website'
-  },
-  {
-    routePath: '/resources/upsc-syllabus',
-    title: "UPSC CSE Syllabus Breakdown | e-Gurukulam for IAS",
-    description: "Detailed UPSC Civil Services Examination syllabus breakdown covering Prelims and Mains (General Studies I–IV, Essay, and Optionals) with topic analysis.",
-    canonicalUrl: `${BASE_URL}/resources/upsc-syllabus`,
-    imageUrl: DEFAULT_IMAGE,
-    ogType: 'website'
-  },
-  {
-    routePath: '/resources/pyqs',
-    title: "UPSC Previous Year Questions (PYQs) | e-Gurukulam for IAS",
-    description: "Authentic archive of UPSC Civil Services Examination previous year question papers (PYQs) categorized by year, stage (Prelims/Mains), and subject.",
-    canonicalUrl: `${BASE_URL}/resources/pyqs`,
-    imageUrl: DEFAULT_IMAGE,
-    ogType: 'website'
-  },
-  {
-    routePath: '/apply',
-    title: "Contact | e-Gurukulam for IAS",
-    description: "Connect with Akella Raghavendra's e-Gurukulam for IAS. Book a personal mentorship appointment, enquire about admissions, or visit our Hyderabad center.",
-    canonicalUrl: `${BASE_URL}/contact`,
-    imageUrl: DEFAULT_IMAGE,
-    ogType: 'website'
-  }
+  }))
 ];
+
+// Opening text of an article or video, read from its own data file, for crawlers that do not run JavaScript
+function openingText(folder, slug, summary) {
+  try {
+    const row = JSON.parse(fs.readFileSync(path.join(DATA_DIR, folder, `${slug}.json`), 'utf8'));
+    const raw = row.Full_Content || row.full_content || row.Content || row.content || '';
+    const paras = String(raw)
+      .replace(/<(style|script)[\s\S]*?<\/\1>/gi, ' ')
+      .split(/<\/(?:p|li|h[1-6]|div|td)>/i)
+      .map((x) => cleanText(x.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&(?:quot|ldquo|rdquo);/g, '"').replace(/&(?:#39|lsquo|rsquo);/g, "'").replace(/&ndash;/g, '–').replace(/&mdash;/g, '—').replace(/&[a-z]+;|&#\d+;/gi, ' ')))
+      .filter((x) => x.length > 60 && x !== summary);
+    const out = [];
+    let size = 0;
+    for (const x of paras) {
+      if (size + x.length > 1500) break;
+      out.push(x);
+      size += x.length;
+    }
+    return out;
+  } catch (e) {
+    return [];
+  }
+}
+
+function ldTag(id, data) {
+  return `<script type="application/ld+json" id="${id}">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+}
 
 export function generateRoutesHtml() {
   const masterHtmlPath = path.join(DIST_DIR, 'index.html');
@@ -403,7 +339,7 @@ export function generateRoutesHtml() {
     const rawSlug = art.slug || art.Slug || createSlug(title);
     if (!rawSlug) continue;
     const slug = createSlug(rawSlug);
-    const pageTitle = buildTitle(title);
+    const pageTitle = fitTitle(title);
 
     let rawSummary = cleanText(art.Short_Summary || art.short_summary || art.Summary || art.summary || art.Description || art.description);
     if (!rawSummary) {
@@ -411,7 +347,7 @@ export function generateRoutesHtml() {
       const cleanBody = contentStr.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
       rawSummary = cleanBody ? `${cleanBody}...` : `${title} - Daily UPSC Current Affairs and editorial analysis by e-Gurukulam for IAS.`;
     }
-    const description = clip(rawSummary, 155);
+    const description = metaDescription(rawSummary);
 
     const rawBanner = art.Banner_Image || art.banner_image || art.Banner || art.banner || art.Image || art.image;
     const directBanner = getDirectImageUrl(rawBanner);
@@ -433,7 +369,7 @@ export function generateRoutesHtml() {
 
     routesToGenerate.push(metaObj);
     metadataMap[routePath] = metaObj;
-    caList.push({ metaObj, fullTitle: title, summary: rawSummary });
+    caList.push({ metaObj, fullTitle: title, summary: rawSummary, slug, date: art.Date || art.date });
   }
 
   // 3. Process Resources
@@ -483,32 +419,19 @@ export function generateRoutesHtml() {
         stage = 'prelims';
       }
 
-      let paperName = title
-        .replace(/previous\s*year\s*question\s*papers?/gi, '')
-        .replace(/upsc\s*cse|upsc|civil\s*services/gi, '')
-        .replace(/\b(19\d{2}|20\d{2})\b/g, '')
-        .replace(/\b(prelims?|preliminary|mains?)\b/gi, '')
-        .replace(/[()\[\]]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .replace(/^[\s–-]+|[\s–-]+$/g, '')
-        .trim();
-      if (!paperName) paperName = 'Question Paper';
-
-      const stageLabel = stage === 'prelims' ? 'Prelims' : 'Mains';
-      const yearLabel = year || 'UPSC';
-      pageTitle = buildTitle(`${paperName} ${yearLabel} - UPSC ${stageLabel} PYQ`);
-      
+      const seo = pyqSeo({ title, year, stage });
+      pageTitle = seo.title;
+      defaultDesc = seo.description;
       canonicalPath = year 
         ? `/resources/pyqs/${year}/${stage}/${slug}`
         : `/resources/pyqs/${stage}/${slug}`;
 
-      defaultDesc = `Authentic UPSC Civil Services Examination ${paperName} (${yearLabel}) question paper with structured model answers, evaluation rubrics, and answer keys.`;
     } else if (isSyllabus) {
-      pageTitle = buildTitle(`${title} - UPSC Syllabus`);
+      pageTitle = syllabusSeo({ title }).title;
       canonicalPath = `/resources/upsc-syllabus/${slug}`;
-      defaultDesc = `Detailed UPSC Civil Services Examination syllabus breakdown and comprehensive topic analysis for ${title}.`;
+      defaultDesc = `${syllabusName(title)}: topics and papers explained for the Civil Services Examination.`;
     } else {
-      pageTitle = buildTitle(title);
+      pageTitle = fitTitle(title);
       canonicalPath = `/resources/${slug}`;
       defaultDesc = `${title} - In-depth study resource and analytical notes by e-Gurukulam for IAS.`;
     }
@@ -517,7 +440,7 @@ export function generateRoutesHtml() {
     if (!rawSummary) {
       rawSummary = defaultDesc;
     }
-    const description = clip(rawSummary, 155);
+    const description = metaDescription(rawSummary);
 
     const rawBanner = resItem.Banner_Image || resItem.banner_image || resItem.Banner || resItem.banner || resItem.Image || resItem.image;
     const directBanner = getDirectImageUrl(rawBanner);
@@ -542,7 +465,7 @@ export function generateRoutesHtml() {
 
     routesToGenerate.push(metaObj);
     metadataMap[canonicalPath] = metaObj;
-    resList.push({ metaObj, fullTitle: title, summary: rawSummary, isPYQ, canonicalPath });
+    resList.push({ metaObj, fullTitle: title, crumbName: isPYQ ? pyqPaperName(title) : isSyllabus ? syllabusName(title) : title, summary: rawSummary, isPYQ, isSyllabus, canonicalPath });
     if (metaObj.aliases) {
       for (const alias of metaObj.aliases) {
         metadataMap[alias] = metaObj;
@@ -552,10 +475,6 @@ export function generateRoutesHtml() {
 
 
   // 3b. Crawler-readable content, breadcrumbs and links for every page (SEO)
-  const HOME = { name: 'Home', path: '/' };
-  const CA_CRUMB = { name: 'Current Affairs', path: '/current-affairs' };
-  const RES_CRUMB = { name: 'Resources', path: '/resources' };
-  const PYQ_CRUMB = { name: 'Previous Year Questions', path: '/resources/pyqs' };
   const stripSuffix = (t) => String(t || '').replace(/\s*\|\s*e-Gurukulam( for IAS)?\s*$/i, '');
   const neighbours = (list, i, n) => {
     const out = [];
@@ -570,15 +489,28 @@ export function generateRoutesHtml() {
   const caLinks = caList.map((it) => ({ name: it.fullTitle, path: it.metaObj.routePath }));
   caList.forEach((it, i) => {
     const m = it.metaObj;
-    const crumbs = [HOME, CA_CRUMB, { name: it.fullTitle, path: m.routePath }];
+    const crumbs = crumbsFor(m.routePath, it.fullTitle);
     m.body = buildSeoBody({
       h1: it.fullTitle,
-      paras: [it.summary],
+      paras: [it.summary, ...openingText('articles', it.slug, it.summary)],
       crumbs,
       links: neighbours(caLinks, i, 6),
       linksHeading: 'More current affairs'
     });
-    m.ld = buildBreadcrumbLd('ca-breadcrumbs-jsonld', crumbs);
+    const ymd = toYMD(it.date);
+    m.ld = buildBreadcrumbLd('seo-breadcrumbs-jsonld', crumbs) + '\n  ' + ldTag('ca-newsarticle-jsonld', {
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: it.fullTitle.slice(0, 110),
+      description: m.description,
+      image: [m.imageUrl],
+      ...(ymd ? { datePublished: ymd, dateModified: ymd } : {}),
+      inLanguage: 'en-IN',
+      isAccessibleForFree: true,
+      mainEntityOfPage: { '@type': 'WebPage', '@id': m.canonicalUrl },
+      author: { '@type': 'Person', name: 'Akella Raghavendra', url: `${BASE_URL}/about` },
+      publisher: { '@type': 'EducationalOrganization', name: 'e-Gurukulam for IAS', url: BASE_URL, logo: { '@type': 'ImageObject', url: `${BASE_URL}/images/Logo.png` } }
+    });
   });
 
   // PYQ hierarchy: group leaf papers by year and stage
@@ -599,29 +531,29 @@ export function generateRoutesHtml() {
   resList.forEach((it, i) => {
     const m = it.metaObj;
     const mm = it.canonicalPath.match(pyqLeafRe);
-    let crumbs;
+    const crumbs = crumbsFor(it.canonicalPath, it.crumbName);
     let links;
     if (mm) {
       const [, y, st] = mm;
-      crumbs = [HOME, RES_CRUMB, PYQ_CRUMB, { name: y, path: `/resources/pyqs/${y}` }, { name: st === 'prelims' ? 'Prelims' : 'Mains', path: `/resources/pyqs/${y}/${st}` }, { name: it.fullTitle, path: it.canonicalPath }];
       links = pyqTree[y][st].filter((x) => x.path !== it.canonicalPath).slice(0, 10).map((x) => ({ name: x.name, path: x.path }));
       links.unshift({ name: `All ${st === 'prelims' ? 'Prelims' : 'Mains'} papers of ${y}`, path: `/resources/pyqs/${y}/${st}` });
     } else {
-      crumbs = [HOME, RES_CRUMB, { name: it.fullTitle, path: it.canonicalPath }];
       const idx = resLinks.findIndex((x) => x.path === it.canonicalPath);
       links = neighbours(resLinks, idx < 0 ? 0 : idx, 6);
     }
     m.body = buildSeoBody({ h1: it.fullTitle, paras: [it.summary], crumbs, links, linksHeading: 'More resources' });
-    m.ld = buildBreadcrumbLd('resource-breadcrumbs-jsonld', crumbs);
+    m.ld = buildBreadcrumbLd('seo-breadcrumbs-jsonld', crumbs);
   });
 
   // PYQ level pages (year, stage, general studies). They have their own address but no own entry yet.
-  const addLevelPage = (routePath, title, description, h1, links, crumbs) => {
+  const addLevelPage = (routePath, level, links) => {
+    const { title, description, h1 } = pyqLevelSeo(level);
+    const crumbs = crumbsFor(routePath);
     if (metadataMap[routePath]) return;
     const metaObj = {
       routePath,
       canonicalUrl: `${BASE_URL}${routePath}`,
-      title: buildTitle(title),
+      title,
       description,
       imageUrl: DEFAULT_IMAGE,
       ogType: 'website'
@@ -633,7 +565,6 @@ export function generateRoutesHtml() {
   };
   for (const y of years) {
     const yPath = `/resources/pyqs/${y}`;
-    const yCrumbs = [HOME, RES_CRUMB, PYQ_CRUMB, { name: y, path: yPath }];
     const stages = Object.keys(pyqTree[y]).sort();
     const yearLinks = [];
     for (const st of stages) {
@@ -641,37 +572,59 @@ export function generateRoutesHtml() {
       yearLinks.push({ name: `UPSC ${label} ${y}`, path: `${yPath}/${st}` });
     }
     for (const st of stages) yearLinks.push(...pyqTree[y][st].map((x) => ({ name: x.name, path: x.path })));
-    addLevelPage(yPath, `UPSC Previous Year Questions ${y}`,
-      `UPSC Civil Services Examination ${y} question papers, grouped by stage and paper, with a link to each paper.`,
-      `UPSC Previous Year Questions ${y}`, yearLinks, yCrumbs);
+    addLevelPage(yPath, { year: y }, yearLinks);
     for (const st of stages) {
-      const label = st === 'prelims' ? 'Prelims' : 'Mains';
       const sPath = `${yPath}/${st}`;
-      const sCrumbs = [...yCrumbs, { name: label, path: sPath }];
-      addLevelPage(sPath, `UPSC ${label} ${y} Question Papers`,
-        `UPSC ${label} ${y} previous year question papers, listed paper by paper.`,
-        `UPSC ${label} ${y} Question Papers`,
-        pyqTree[y][st].map((x) => ({ name: x.name, path: x.path })), sCrumbs);
+      addLevelPage(sPath, { year: y, stage: st }, pyqTree[y][st].map((x) => ({ name: x.name, path: x.path })));
       if (st === 'mains') {
         const gs = pyqTree[y][st].filter((x) => /^general-studies/.test(x.slug));
         if (gs.length) {
-          addLevelPage(`${sPath}/general-studies`, `UPSC Mains ${y} General Studies Papers`,
-            `UPSC Mains ${y} General Studies question papers, listed paper by paper.`,
-            `UPSC Mains ${y} General Studies Papers`,
-            gs.map((x) => ({ name: x.name, path: x.path })), [...sCrumbs, { name: 'General Studies', path: `${sPath}/general-studies` }]);
+          addLevelPage(`${sPath}/general-studies`, { year: y, stage: st, stream: 'general-studies' }, gs.map((x) => ({ name: x.name, path: x.path })));
         }
       }
     }
   }
 
+  // XFactor videos: one page per video. Rows without a video use their text and banner image.
+  const xfPath = path.join(DATA_DIR, 'xfactor-meta.json');
+  const xfRows = (fs.existsSync(xfPath) ? JSON.parse(fs.readFileSync(xfPath, 'utf8')) : []).filter(isItemActive);
+  const xfList = [];
+  for (const row of xfRows) {
+    const { video, image, show, excerpt } = xfactorMedia(row);
+    const title = cleanText(row.Title || row.title);
+    const slug = row.Slug || createSlug(title);
+    if (!show || !title || !slug) continue;
+    const text = openingText('xfactor', slug, '');
+    const series = cleanText(row.Section || row.section);
+    const seo = xfactorSeo({ title, description: realText(row.Description || row.description) || excerpt, series, hasVideo: Boolean(video) });
+    const routePath = `/xfactor/${slug}`;
+    const canonicalUrl = `${BASE_URL}${routePath}`;
+    xfList.push({
+      title, series, text, video, date: row.Date || row.date,
+      intro: realText(row.Description || row.description),
+      metaObj: { routePath, canonicalUrl, title: seo.title, description: seo.description, imageUrl: video ? `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg` : image || DEFAULT_IMAGE, ogType: video ? 'video.other' : 'article' }
+    });
+  }
+  xfList.sort((a, b) => toYMD(b.date).localeCompare(toYMD(a.date)));
+  const xfLinks = xfList.map((x) => ({ name: x.title, path: x.metaObj.routePath }));
+  xfList.forEach((x, i) => {
+    const m = x.metaObj;
+    const crumbs = crumbsFor(m.routePath, x.title);
+    m.body = buildSeoBody({ h1: x.title, paras: [x.intro, ...x.text], crumbs, links: xfList.length > 1 ? neighbours(xfLinks, i, Math.min(6, xfList.length - 1)) : [], linksHeading: 'More XFactor videos' });
+    m.ld = buildBreadcrumbLd('seo-breadcrumbs-jsonld', crumbs) + '\n  ' + ldTag('xf-ld', x.video
+      ? videoLd({ title: x.title, description: m.description, id: x.video.id, date: x.date, url: m.canonicalUrl })
+      : xfactorArticleLd({ title: x.title, description: m.description, image: m.imageUrl, date: x.date, url: m.canonicalUrl }));
+    routesToGenerate.push(m);
+    metadataMap[m.routePath] = m;
+  });
+
   // Main pages (static) use the text that is already in the app
   const programLinks = LANDING_PATHS.map((rp) => ({ name: LANDING_PAGES[rp].h1, path: rp }));
   for (const page of STATIC_PAGE_METAS) {
     const rp = page.routePath;
-    if (rp === '/apply') continue; // its canonical is /contact
     const land = LANDING_PAGES[rp];
-    const h1 = land ? land.h1 : stripSuffix(page.title);
-    const crumbs = rp.startsWith('/resources/') ? [HOME, RES_CRUMB, { name: h1, path: rp }] : [HOME, { name: h1, path: rp }];
+    const h1 = land ? land.h1 : stripSuffix(page.title).split(' | ')[0];
+    const crumbs = crumbsFor(rp, land ? land.h1 : '');
     let links = [];
     let linksHeading = '';
     if (rp === '/current-affairs') { links = caLinks; linksHeading = 'Current affairs'; }
@@ -681,6 +634,12 @@ export function generateRoutesHtml() {
     } else if (rp === '/resources/pyqs') {
       links = years.map((y) => ({ name: `UPSC Previous Year Questions ${y}`, path: `/resources/pyqs/${y}` }));
       linksHeading = 'Question papers by year';
+    } else if (rp === '/resources/upsc-syllabus') {
+      links = resList.filter((x) => x.isSyllabus).map((x) => ({ name: x.crumbName, path: x.canonicalPath }));
+      linksHeading = 'Syllabus by subject';
+    } else if (rp === '/xfactor') {
+      links = xfLinks;
+      linksHeading = 'XFactor videos';
     } else if (rp === '/programs') { links = programLinks; linksHeading = 'Our programs'; }
     page.body = buildSeoBody({
       h1,

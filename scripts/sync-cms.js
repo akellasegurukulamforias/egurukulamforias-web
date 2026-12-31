@@ -5,6 +5,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { xfactorMedia } from '../src/utils/seo.js';
 import { fileURLToPath } from 'url';
 import { sortCurrentAffairsByDate } from '../src/utils/dateUtils.js';
 import { generateSitemap } from './generate-sitemap.js';
@@ -232,6 +233,34 @@ async function main() {
   const globalPath = path.join(PUBLIC_DATA_DIR, 'global.json');
   fs.writeFileSync(globalPath, JSON.stringify(globalPayload, null, 2), 'utf8');
   console.log(`[sync-cms] Generated: public/data/global.json`);
+  // XFactor videos (XFactor tab):
+  //   public/data/xfactor-meta.json   = list for the XFactor page (no Content, small and fast)
+  //   public/data/xfactor/<slug>.json = one video with its full Content (loaded on that video's page)
+  const XFACTOR_DIR = path.resolve(PUBLIC_DATA_DIR, 'xfactor');
+  const rawXFactor = (Array.isArray(rawData.xfactor) ? rawData.xfactor : []).filter(isItemActive);
+  fs.rmSync(XFACTOR_DIR, { recursive: true, force: true });
+  fs.mkdirSync(XFACTOR_DIR, { recursive: true });
+  const usedXFactorSlugs = new Set();
+  const xfactorMeta = [];
+  for (const row of rawXFactor) {
+    const xTitle = String(row.Title || row.title || '').trim();
+    if (!xTitle) continue;
+    let xSlug = createSlug(xTitle) || 'video';
+    if (usedXFactorSlugs.has(xSlug)) {
+      let n = 2;
+      while (usedXFactorSlugs.has(`${xSlug}-${n}`)) n++;
+      xSlug = `${xSlug}-${n}`;
+    }
+    usedXFactorSlugs.add(xSlug);
+    const item = { ...row, Slug: xSlug };
+    fs.writeFileSync(path.join(XFACTOR_DIR, `${xSlug}.json`), JSON.stringify(item), 'utf8');
+    const { Content, content, Full_Content, full_content, ...meta } = item;
+    // Banner and text check for items without a video (the list has no Content)
+    const media = xfactorMedia(item);
+    xfactorMeta.push({ ...meta, Image: media.image, Has_Content: media.hasContent, Excerpt: media.excerpt });
+  }
+  fs.writeFileSync(path.join(PUBLIC_DATA_DIR, 'xfactor-meta.json'), JSON.stringify(xfactorMeta, null, 2), 'utf8');
+  console.log(`[sync-cms] Generated: public/data/xfactor-meta.json + xfactor/[slug].json (${xfactorMeta.length} videos)`);
 
   // 4. Process Current Affairs (Current_Affairs tab)
   const rawAffairs = Array.isArray(rawData.currentAffairs) ? rawData.currentAffairs : [];

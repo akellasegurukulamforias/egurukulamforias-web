@@ -8,14 +8,7 @@ const BASE = 'https://egurukulamforias.com';
 function useJsonLd(path, page) {
   useEffect(() => {
     const blocks = [];
-    blocks.push({
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Home', item: `${BASE}/` },
-        { '@type': 'ListItem', position: 2, name: page.h1, item: `${BASE}${path}` },
-      ],
-    });
+    // Breadcrumb trail and its data: src/components/Breadcrumbs.jsx
     if (page.faqs?.length) {
       blocks.push({
         '@context': 'https://schema.org',
@@ -28,8 +21,8 @@ function useJsonLd(path, page) {
         '@context': 'https://schema.org',
         '@type': 'Course',
         name: 'IAS General Studies Online Coaching with Personal Mentoring',
-        description: 'Online IAS General Studies coaching with personal mentoring and regular tests for UPSC, APPSC and TGPSC aspirants.',
-        provider: { '@type': 'EducationalOrganization', name: 'e-Gurukulam for IAS', sameAs: BASE },
+        description: 'Online IAS General Studies coaching with personal mentoring and regular tests for UPSC Civil Services aspirants.',
+        provider: { '@type': 'EducationalOrganization', name: 'e-Gurukulam for IAS', url: BASE },
         hasCourseInstance: { '@type': 'CourseInstance', courseMode: 'online' },
       });
     }

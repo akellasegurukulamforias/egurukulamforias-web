@@ -55,6 +55,21 @@
       "source": "/admission",
       "destination": "/contact",
       "permanent": true
+    },
+    {
+      "source": "/apply",
+      "destination": "/contact",
+      "permanent": true
+    },
+    {
+      "source": "/mentorship",
+      "destination": "/programs",
+      "permanent": true
+    },
+    {
+      "source": "/ias-with-life",
+      "destination": "/programs",
+      "permanent": true
     }
   ],
   "rewrites": [

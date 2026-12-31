@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { SectionDivider, CityscapeArtwork } from '../components/Artworks';
+import { STATIC_SEO, pyqLevelSeo } from '../utils/seo';
 import { 
   ArrowRight, 
   ArrowLeft,
@@ -210,29 +211,30 @@ export default function ResourcesPage({ navigate, folder, pyqYear, pyqStage, pyq
 
   // Automated SEO & Schema: Document Title, Meta Description, Canonical Link, Social Tags, and JSON-LD
   useEffect(() => {
-    let pageTitle = "Resources | Akella Raghavendra's e-Gurukulam for IAS";
-    let pageDesc = "Explore authentic UPSC study resources, comprehensive civil services syllabus breakdowns, categorized previous year questions (PYQs), and prep notes.";
+    let pageTitle = STATIC_SEO['/resources'].title;
+    let pageDesc = STATIC_SEO['/resources'].description;
     let canonicalUrl = 'https://egurukulamforias.com/resources';
     let schemaType = 'CollectionPage';
     let schemaName = 'Digital Learning & Study Resources';
 
     if (folder === 'upsc-syllabus') {
-      pageTitle = "UPSC CSE Syllabus Breakdown | Akella Raghavendra's e-Gurukulam for IAS";
-      pageDesc = "Detailed UPSC Civil Services Examination syllabus breakdown covering Prelims and Mains (General Studies I–IV, Essay, and Optionals) with topic analysis.";
+      pageTitle = STATIC_SEO['/resources/upsc-syllabus'].title;
+      pageDesc = STATIC_SEO['/resources/upsc-syllabus'].description;
       canonicalUrl = 'https://egurukulamforias.com/resources/upsc-syllabus';
-      schemaType = 'Course';
+      schemaType = 'CollectionPage';
       schemaName = 'UPSC Civil Services Examination Syllabus Directory';
     } else if (folder === 'pyqs') {
       if (pyqYear) {
         const streamSlug = pyqStream ? `/${pyqStream.toLowerCase()}` : '';
-        pageTitle = `UPSC Civil Services ${pyqYear} ${activeStage}${pyqStream ? ` ${pyqStream.replace('-', ' ')}` : ''} Question Papers (PYQs) | Akella Raghavendra's e-Gurukulam for IAS`;
-        pageDesc = `Download and analyze UPSC Civil Services ${pyqYear} ${activeStage} Previous Year Question Papers with detailed syllabus mapping.`;
-        canonicalUrl = `https://egurukulamforias.com/resources/pyqs/${pyqYear}/${activeStage.toLowerCase()}${streamSlug}`;
-        schemaType = 'Quiz';
-        schemaName = `UPSC Civil Services ${pyqYear} ${activeStage} Question Papers (PYQs)`;
+        const level = pyqLevelSeo({ year: pyqYear, stage: pyqStage, stream: pyqStream });
+        pageTitle = level.title;
+        pageDesc = level.description;
+        canonicalUrl = `https://egurukulamforias.com/resources/pyqs/${pyqYear}${pyqStage ? `/${activeStage.toLowerCase()}${streamSlug}` : ''}`;
+        schemaType = 'CollectionPage';
+        schemaName = level.h1;
       } else {
-        pageTitle = "UPSC Previous Year Questions (PYQs) | Akella Raghavendra's e-Gurukulam for IAS";
-        pageDesc = "Authentic archive of UPSC Civil Services Examination previous year question papers (PYQs) categorized by year, stage (Prelims/Mains), and subject.";
+        pageTitle = STATIC_SEO['/resources/pyqs'].title;
+        pageDesc = STATIC_SEO['/resources/pyqs'].description;
         canonicalUrl = 'https://egurukulamforias.com/resources/pyqs';
         schemaType = 'CollectionPage';
         schemaName = 'UPSC Civil Services Previous Year Questions (PYQs) Archive';
@@ -855,37 +857,6 @@ export default function ResourcesPage({ navigate, folder, pyqYear, pyqStage, pyq
                 <span>{pyqYear ? 'Back to All PYQ Years' : 'Back to All Resources'}</span>
               </Link>
 
-              {pyqYear ? (
-                <div className="hidden sm:flex items-center gap-1.5 text-xs font-serif font-medium text-[#7A6B5D] pl-3 border-l border-[#D5C3B0]/60">
-                  <Link to="/resources" navigate={navigate} className="hover:text-[#8C3A27] cursor-pointer no-underline text-inherit">Resources</Link>
-                  <span>/</span>
-                  <Link to="/resources/pyqs" navigate={navigate} className="hover:text-[#8C3A27] cursor-pointer no-underline text-inherit">PYQs</Link>
-                  <span>/</span>
-                  <Link to={`/resources/pyqs/${pyqYear}`} navigate={navigate} className="hover:text-[#8C3A27] cursor-pointer font-bold text-[#8C3A27] no-underline">{pyqYear}</Link>
-                  <span>/</span>
-                  <Link 
-                    to={`/resources/pyqs/${pyqYear}/${activeStage.toLowerCase()}`}
-                    navigate={navigate}
-                    className={`hover:text-[#8C3A27] cursor-pointer font-bold no-underline ${selectedStream === 'OVERVIEW' ? 'text-[#8C3A27]' : 'text-[#7A6B5D]'}`}
-                  >
-                    {activeStage}
-                  </Link>
-                  {selectedStream !== 'OVERVIEW' && (
-                    <>
-                      <span>/</span>
-                      <span className="font-bold text-[#8C3A27]">
-                        {availableStreams.find(s => s.id === selectedStream)?.label || selectedStream}
-                      </span>
-                    </>
-                  )}
-                </div>
-              ) : (
-                <div className="hidden sm:flex items-center gap-1.5 text-xs font-serif font-medium text-[#7A6B5D] pl-3 border-l border-[#D5C3B0]/60">
-                  <Link to="/resources" navigate={navigate} className="hover:text-[#8C3A27] cursor-pointer no-underline text-inherit">Resources</Link>
-                  <span>/</span>
-                  <span className="text-[#8C3A27] font-bold">Previous Year Questions</span>
-                </div>
-              )}
             </div>
 
             <div className="flex items-center gap-2 text-xs">

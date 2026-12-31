@@ -7,6 +7,8 @@ import FloatingSocialDock from './components/FloatingSocialDock';
 import { useCMSData } from './hooks/useCMSData';
 import { useScrollReveal } from './hooks/useScrollReveal';
 import LandingPage from './pages/LandingPage';
+import Breadcrumbs from './components/Breadcrumbs';
+import { STATIC_SEO, ROBOTS_INDEX, DEFAULT_IMAGE } from './utils/seo';
 import { LANDING_PAGES } from './content/landingPages';
 
 // Pages
@@ -16,6 +18,8 @@ import ProgramsPage from './pages/ProgramsPage';
 import TestSeriesPage from './pages/TestSeriesPage';
 import BlogPage from './pages/BlogPage';
 import ResourcesPage from './pages/ResourcesPage';
+import XFactorPage from './pages/XFactorPage';
+import XFactorDetailPage from './pages/XFactorDetailPage';
 import ConnectPage from './pages/ConnectPage';
 import CurrentAffairsDetailPage from './pages/CurrentAffairsDetailPage';
 import ResourceDetailPage from './pages/ResourceDetailPage';
@@ -118,7 +122,10 @@ export const ROUTE_REDIRECTS = {
   '/philosophy': '/about',
   '/sadhana': '/test-series',
   '/repository': '/resources',
-  '/admission': '/contact'
+  '/admission': '/contact',
+  '/apply': '/contact',
+  '/mentorship': '/programs',
+  '/ias-with-life': '/programs'
 };
 
 export default function App() {
@@ -221,63 +228,12 @@ export default function App() {
 
     const rawPath = (currentPath || '/').split('?')[0].split('#')[0];
     const normalizedPath = rawPath.toLowerCase().replace(/\/$/, '') || '/';
-    const isDetailPage = normalizedPath.startsWith('/current-affairs/') || 
+    const isDetailPage = normalizedPath.startsWith('/current-affairs/') || normalizedPath.startsWith('/xfactor/') || 
                          (normalizedPath.startsWith('/resources/') && normalizedPath !== '/resources' && normalizedPath !== '/resources/upsc-syllabus' && normalizedPath !== '/resources/pyqs');
 
     if (!isDetailPage) {
-      const routeSEO = {
-        '/': {
-          title: "Akella Raghavendra's e-Gurukulam for IAS",
-          description: "UPSC Civil Services preparation with Akella Raghavendra Sir: focused mentorship, practical strategy, current affairs and study resources."
-        },
-        '/programs': {
-          title: "Programs: IAS Coaching and Group 1 Mentoring | e-Gurukulam",
-          description: "Online IAS coaching for UPSC with personal mentoring, and mentoring for APPSC and TGPSC Group 1. See our programs and book an appointment. Call 88978 26108."
-        },
-        '/mentorship': {
-          title: "Mentorship | Akella Raghavendra's e-Gurukulam for IAS",
-          description: "Learn about Akella Raghavendra Sir's personalized UPSC mentorship philosophy, offering disciplined direction, strategic partnership, and individual guidance."
-        },
-        '/current-affairs': {
-          title: "Current Affairs | Akella Raghavendra's e-Gurukulam for IAS",
-          description: "Access daily UPSC current affairs, in-depth editorial analysis, and syllabus-mapped dispatches curated for Civil Services Examination preparation."
-        },
-        '/resources': {
-          title: "Resources | Akella Raghavendra's e-Gurukulam for IAS",
-          description: "Explore authentic UPSC study resources, comprehensive civil services syllabus breakdowns, categorized previous year questions (PYQs), and prep notes."
-        },
-        '/contact': {
-          title: "Contact | Akella Raghavendra's e-Gurukulam for IAS",
-          description: "Connect with Akella Raghavendra's e-Gurukulam for IAS. Book a personal mentorship appointment, enquire about admissions, or visit our Hyderabad center."
-        },
-        '/about': {
-          title: "Akella Raghavendra | About e-Gurukulam for IAS",
-          description: "Meet Akella Raghavendra, founder and mentor of e-Gurukulam for IAS. Read his story, vision and mentoring approach for UPSC Civil Services aspirants."
-        },
-        '/ias-with-life': {
-          title: "Programs | Akella Raghavendra's e-Gurukulam for IAS",
-          description: "Explore structured UPSC mentorship programs, tiered guidance models, and holistic civil services preparation roadmaps designed by Akella Raghavendra Sir."
-        },
-        '/test-series': {
-          title: "Test Series & Sadhana | e-Gurukulam for IAS",
-          description: "Practice authentic UPSC Prelims and Mains test series, Ekadasa Sadhana mock examinations, and structured question papers with detailed answer reviews."
-        },
-        '/resources/upsc-syllabus': {
-          title: "UPSC CSE Syllabus Breakdown | e-Gurukulam for IAS",
-          description: "Detailed UPSC Civil Services Examination syllabus breakdown covering Prelims and Mains (General Studies I–IV, Essay, and Optionals) with topic analysis."
-        },
-        '/resources/pyqs': {
-          title: "UPSC Previous Year Questions (PYQs) | e-Gurukulam",
-          description: "Authentic archive of UPSC Civil Services Examination previous year question papers (PYQs) categorized by year, stage (Prelims/Mains), and subject."
-        },
-        '/apply': {
-          title: "Contact | Akella Raghavendra's e-Gurukulam for IAS",
-          description: "Connect with Akella Raghavendra's e-Gurukulam for IAS. Book a personal mentorship appointment, enquire about admissions, or visit our Hyderabad center."
-        }
-      };
-
       const landing = LANDING_PAGES[normalizedPath];
-      const seoData = routeSEO[normalizedPath] || (landing ? { title: landing.metaTitle, description: landing.metaDescription } : null) || {
+      const seoData = STATIC_SEO[normalizedPath] || (landing ? { title: landing.metaTitle, description: landing.metaDescription } : null) || {
         title: "Page Not Found | Akella Raghavendra's e-Gurukulam for IAS",
         description: "The requested page could not be found on Akella Raghavendra's e-Gurukulam for IAS website."
       };
@@ -286,11 +242,11 @@ export default function App() {
 
       // Unknown routes are soft 404s: keep them out of Google's index
       let robotsMeta = document.querySelector('meta[name="robots"]');
-      if (!routeSEO[normalizedPath] && !landing) {
+      if (!STATIC_SEO[normalizedPath] && !landing) {
         if (!robotsMeta) { robotsMeta = document.createElement('meta'); robotsMeta.setAttribute('name', 'robots'); document.head.appendChild(robotsMeta); }
         robotsMeta.setAttribute('content', 'noindex, follow');
       } else if (robotsMeta && /noindex/.test(robotsMeta.getAttribute('content') || '')) {
-        robotsMeta.setAttribute('content', 'index, follow');
+        robotsMeta.setAttribute('content', ROBOTS_INDEX);
       }
 
       const updateTag = (selector, attr, key, content) => {
@@ -308,6 +264,9 @@ export default function App() {
       updateTag('meta[property="og:description"]', 'property', 'og:description', seoData.description);
       updateTag('meta[name="twitter:title"]', 'name', 'twitter:title', seoData.title);
       updateTag('meta[name="twitter:description"]', 'name', 'twitter:description', seoData.description);
+      // Coming back from an article must not leave its picture as the share image
+      updateTag('meta[property="og:image"]', 'property', 'og:image', DEFAULT_IMAGE);
+      updateTag('meta[name="twitter:image"]', 'name', 'twitter:image', DEFAULT_IMAGE);
     }
   }, [currentPath]);
 
@@ -389,6 +348,13 @@ export default function App() {
         return <BlogPage navigate={navigate} />;
       }
       return <CurrentAffairsDetailPage key={normalizedPath} slug={slug} navigate={navigate} />;
+    }
+
+    if (normalizedPath.startsWith('/xfactor/')) {
+      let slug = normalizedPath.replace('/xfactor/', '');
+      try { slug = decodeURIComponent(slug); } catch (e) { /* keep raw slug */ }
+      if (!slug.trim()) return <XFactorPage navigate={navigate} />;
+      return <XFactorDetailPage key={normalizedPath} slug={slug} navigate={navigate} />;
     }
 
     if (normalizedPath === '/resources/upsc-syllabus') {
@@ -502,6 +468,8 @@ export default function App() {
       case '/resources':
       case '/repository':
         return <ResourcesPage navigate={navigate} />;
+      case '/xfactor':
+        return <XFactorPage navigate={navigate} />;
       case '/contact':
       case '/connect':
       case '/admission':
@@ -542,6 +510,12 @@ export default function App() {
       <main className="flex-1">
         <ErrorBoundary key={currentPath}>
           {renderPage()}
+          <Breadcrumbs
+            path={currentPath}
+            cmsData={cmsData}
+            landing={LANDING_PAGES[(currentPath || '/').split('?')[0].split('#')[0].toLowerCase().replace(/\/+$/, '') || '/']}
+            navigate={navigate}
+          />
         </ErrorBoundary>
       </main>
 

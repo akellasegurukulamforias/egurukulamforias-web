@@ -6,6 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { LANDING_PATHS } from '../src/content/landingPages.js';
+import { xfactorMedia, toYMD, xfactorSeo, realText } from '../src/utils/seo.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -24,6 +25,7 @@ export const STATIC_ROUTES = [
   { path: '/resources', priority: '0.8', changefreq: 'weekly' },
   { path: '/resources/upsc-syllabus', priority: '0.8', changefreq: 'daily' },
   { path: '/resources/pyqs', priority: '0.8', changefreq: 'daily' },
+  { path: '/xfactor', priority: '0.8', changefreq: 'daily' },
   // Program landing pages (paths come from src/content/landingPages.js, so they stay in sync)
   ...LANDING_PATHS.map((path) => ({ path, priority: '0.9', changefreq: 'weekly' }))
 ];
@@ -151,7 +153,21 @@ export function generateSitemap(options = {}) {
     }
   }
 
-  const todayYMD = getTodayYMD();
+  // Google uses lastmod only when it is true, so each list page carries the date of its newest item
+  // and fixed pages carry no date (stamping today's date on everything makes Google ignore them all).
+  const newest = (list) => list.filter(isItemActive).map((x) => toYMD(x.Date || x.date)).filter(Boolean).sort().pop() || '';
+  const xfPath = path.resolve(__dirname, '../public/data/xfactor-meta.json');
+  let xfactor = [];
+  try { xfactor = fs.existsSync(xfPath) ? JSON.parse(fs.readFileSync(xfPath, 'utf8')) : []; } catch (e) { xfactor = []; }
+  xfactor = xfactor.filter((x) => isItemActive(x) && xfactorMedia(x).show);
+  const listDates = {
+    '/': newest(currentAffairs),
+    '/current-affairs': newest(currentAffairs),
+    '/resources': newest(resources),
+    '/resources/pyqs': newest(resources),
+    '/resources/upsc-syllabus': newest(resources.filter((x) => /syllabus/i.test(`${x.Title || x.title} ${x.Category || x.category}`))),
+    '/xfactor': newest(xfactor)
+  };
   const seenUrls = new Set();
   const urlEntries = [];
 
@@ -166,7 +182,7 @@ export function generateSitemap(options = {}) {
       seenUrls.add(fullUrl);
       urlEntries.push({
         loc: fullUrl,
-        lastmod: todayYMD,
+        lastmod: listDates[route.path] || '',
         changefreq: route.changefreq,
         priority: route.priority
       });
@@ -217,6 +233,7 @@ export function generateSitemap(options = {}) {
       /syllabus/i.test(resItem.Category || resItem.category || '') || 
       /syllabus/i.test(resItem.Subcategory || resItem.subcategory || '');
 
+    const itemDate = toYMD(resItem.Date || resItem.date);
     let fullUrl = '';
     if (isPYQ) {
       let year = '';
@@ -254,7 +271,7 @@ export function generateSitemap(options = {}) {
           seenUrls.add(yearUrl);
           urlEntries.push({
             loc: yearUrl,
-            lastmod: todayYMD,
+            lastmod: itemDate,
             changefreq: 'daily',
             priority: '0.8'
           });
@@ -265,7 +282,7 @@ export function generateSitemap(options = {}) {
           seenUrls.add(stageUrl);
           urlEntries.push({
             loc: stageUrl,
-            lastmod: todayYMD,
+            lastmod: itemDate,
             changefreq: 'daily',
             priority: '0.8'
           });
@@ -277,7 +294,7 @@ export function generateSitemap(options = {}) {
             seenUrls.add(gsUrl);
             urlEntries.push({
               loc: gsUrl,
-              lastmod: todayYMD,
+              lastmod: itemDate,
               changefreq: 'daily',
               priority: '0.8'
             });
@@ -309,16 +326,39 @@ export function generateSitemap(options = {}) {
     }
   }
 
+  // 3b. XFactor videos (with video details, so Google can find the video on each page)
+  for (const row of xfactor) {
+    const title = String(row.Title || row.title || '').trim();
+    const slug = row.Slug || createSlug(title);
+    if (!title || !slug) continue;
+    const loc = `${BASE_URL}/xfactor/${encodeURIComponent(slug)}`;
+    if (seenUrls.has(loc)) continue;
+    seenUrls.add(loc);
+    const { video, excerpt } = xfactorMedia(row);
+    urlEntries.push({
+      loc, lastmod: toYMD(row.Date || row.date), changefreq: 'weekly', priority: '0.8',
+      video: video && { id: video.id, title, description: xfactorSeo({ title, description: realText(row.Description || row.description) || excerpt, series: row.Section }).description }
+    });
+  }
+
   // 4. Construct Compliant XML
   const xmlContent = [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">',
     ...urlEntries.map(entry => [
       '  <url>',
       `    <loc>${escapeXml(entry.loc)}</loc>`,
-      `    <lastmod>${escapeXml(entry.lastmod)}</lastmod>`,
+      ...(entry.lastmod ? [`    <lastmod>${escapeXml(entry.lastmod)}</lastmod>`] : []),
       `    <changefreq>${escapeXml(entry.changefreq)}</changefreq>`,
       `    <priority>${escapeXml(entry.priority)}</priority>`,
+      ...(entry.video ? [
+        '    <video:video>',
+        `      <video:thumbnail_loc>https://i.ytimg.com/vi/${entry.video.id}/hqdefault.jpg</video:thumbnail_loc>`,
+        `      <video:title>${escapeXml(entry.video.title)}</video:title>`,
+        `      <video:description>${escapeXml(entry.video.description)}</video:description>`,
+        `      <video:player_loc>https://www.youtube.com/embed/${entry.video.id}</video:player_loc>`,
+        '    </video:video>'
+      ] : []),
       '  </url>'
     ].join('\n')),
     '</urlset>',

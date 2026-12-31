@@ -18,6 +18,7 @@ export default function Footer({ navigate }) {
     { path: '/test-series', label: 'Test Series' },
     { path: '/current-affairs', label: 'Current Affairs' },
     { path: '/resources', label: 'Resources' },
+    { path: '/xfactor', label: 'XFactor' },
     { path: '/contact', label: 'Begin Your Journey With Us' }
   ];
 

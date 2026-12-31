@@ -4,7 +4,7 @@ import { useCMSData } from '../hooks/useCMSData';
 import { parseDateToTimestamp, formatDisplayDate } from '../utils/dateUtils';
 import { SectionDivider } from '../components/Artworks';
 import PhoneVideoPlayer from '../components/PhoneVideoPlayer';
-import { LANDING_PAGES, PHONE_DISPLAY, PHONE_TEL, BATCH_START } from '../content/landingPages';
+import { LANDING_PAGES, PHONE_DISPLAY, PHONE_TEL } from '../content/landingPages';
 
 // Programs page = overview of the three program pages. All text comes from
 // src/content/landingPages.js, so one edit there updates both this page and the detail pages.
@@ -107,9 +107,6 @@ export default function ProgramsPage({ navigate }) {
           <p className="text-base sm:text-lg text-[#2A1E18] leading-relaxed font-medium">
             Online IAS coaching for UPSC, and personal mentoring and guidance for APPSC and TGPSC Group 1 aspirants (no classes for Group 1). You do not study alone: a mentor plans the route with you and checks your progress.
           </p>
-          {BATCH_START && (
-            <p className="enroll-note inline-block">The next IAS General Studies batch starts on {BATCH_START}. Admissions are open.</p>
-          )}
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
             <a href={`tel:${PHONE_TEL}`} className="btn-terracotta-pill inline-flex items-center gap-2 no-underline">
               <Phone className="w-4 h-4" /><span>Call {PHONE_DISPLAY}</span>

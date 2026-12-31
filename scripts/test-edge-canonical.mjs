@@ -4,7 +4,7 @@ import handler from '../api/html.js';
 const testCases = [
   { url: 'https://egurukulamforias.com/', expected: 'https://egurukulamforias.com/' },
   { url: 'https://egurukulamforias.com/programs', expected: 'https://egurukulamforias.com/programs' },
-  { url: 'https://egurukulamforias.com/mentorship', expected: 'https://egurukulamforias.com/mentorship' },
+  { url: 'https://egurukulamforias.com/mentorship', expected: 'https://egurukulamforias.com/programs' },
   { url: 'https://egurukulamforias.com/current-affairs', expected: 'https://egurukulamforias.com/current-affairs' },
   { 
     url: 'https://egurukulamforias.com/current-affairs/chronic-kidney-disease-of-unknown-origin-uddanam-nephropathy', 
