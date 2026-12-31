@@ -12,6 +12,7 @@ import {
   Download
 } from 'lucide-react';
 import { cleanDocHtml } from '../utils/cleanDocHtml.js';
+import { fitTitle } from '../utils/seo';
 import { useCMSData } from '../hooks/useCMSData';
 import { getCachedCMSData, LOCAL_STORAGE_KEY, formatDateToYMD, isCMSNetworkFetched, forceRefreshCMSData, fetchCMSData, fetchArticleDetail } from '../services/cmsService';
 import { sortCurrentAffairsByDate, formatDisplayDate } from '../utils/dateUtils';
@@ -501,13 +502,7 @@ export default function CurrentAffairsDetailPage({ slug: propSlug, id: propId, n
 
     // 1. Set document title: article headline and Akella Raghavendra's e-Gurukulam for IAS
     // Keep the title around 60 characters so Google does not cut it: "<headline> | e-Gurukulam for IAS"
-    const BRAND = 'e-Gurukulam for IAS';
-    const maxHead = 60 - BRAND.length - 3;
-    let shortHead = String(docTitle).replace(/\s+/g, ' ').trim();
-    if (shortHead.length > maxHead) {
-      shortHead = shortHead.slice(0, maxHead).replace(/\s+\S*$/, '').replace(/[\s:;,\-–—]+$/, '') + '…';
-    }
-    const pageTitle = `${shortHead} | ${BRAND}`;
+    const pageTitle = fitTitle(docTitle);
     document.title = pageTitle;
 
     // 2. Extract Syllabus Areas & GS Papers for Content & AI Query Fan-Out
@@ -572,7 +567,7 @@ export default function CurrentAffairsDetailPage({ slug: propSlug, id: propId, n
     // 4. Production Open Graph & Twitter Social Metadata
     const posterImg = banner
       ? (banner.startsWith('http') ? banner : `https://egurukulamforias.com${banner}`)
-      : 'https://egurukulamforias.com/images/egurukulam_logo.png';
+      : 'https://egurukulamforias.com/images/og-image.png';
 
     const updateMetaTag = (attr, key, val) => {
       let el = document.querySelector(`meta[${attr}="${key}"]`);
@@ -666,49 +661,11 @@ export default function CurrentAffairsDetailPage({ slug: propSlug, id: propId, n
 
     scriptEl.textContent = JSON.stringify(schemaData);
 
-    // 6. Dynamically inject BreadcrumbList JSON-LD schema (Home -> Current Affairs -> Article)
-    const breadcrumbScriptId = 'ca-breadcrumbs-jsonld';
-    let breadcrumbEl = document.getElementById(breadcrumbScriptId);
-    if (!breadcrumbEl) {
-      breadcrumbEl = document.createElement('script');
-      breadcrumbEl.id = breadcrumbScriptId;
-      breadcrumbEl.type = 'application/ld+json';
-      document.head.appendChild(breadcrumbEl);
-    }
-
-    const breadcrumbData = {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": "https://egurukulamforias.com/"
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "name": "Current Affairs",
-          "item": "https://egurukulamforias.com/current-affairs"
-        },
-        {
-          "@type": "ListItem",
-          "position": 3,
-          "name": docTitle,
-          "item": canonicalUrl
-        }
-      ]
-    };
-
-    breadcrumbEl.textContent = JSON.stringify(breadcrumbData);
+    // Breadcrumb trail and its data: src/components/Breadcrumbs.jsx
 
     return () => {
       const el = document.getElementById(scriptId);
       if (el) el.remove();
-
-      const bcEl = document.getElementById(breadcrumbScriptId);
-      if (bcEl) bcEl.remove();
 
       // Reset og:type to website
       const ogType = document.querySelector('meta[property="og:type"]');

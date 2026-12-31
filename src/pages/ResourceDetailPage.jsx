@@ -22,6 +22,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import Link from '../components/Link';
+import { fitTitle, metaDescription, pyqSeo, syllabusSeo } from '../utils/seo';
 import { useCMSData } from '../hooks/useCMSData';
 import { 
   isSyllabusResource, 
@@ -1400,12 +1401,12 @@ export default function ResourceDetailPage({ slug: propSlug, folder, year, stage
       const isoDate = formatToYMD(article.Date || article.date);
 
       // 1. Set document title
-      let pageTitle = `${title} | Akella Raghavendra's e-Gurukulam for IAS`;
-      if (isPYQ) {
-        pageTitle = `${paperName} (${detectedYear}) - UPSC ${detectedStage} PYQs | Akella Raghavendra's e-Gurukulam for IAS`;
-      } else if (isSyllabus) {
-        pageTitle = `${title} - UPSC Civil Services Syllabus | Akella Raghavendra's e-Gurukulam for IAS`;
-      }
+      const seo = isPYQ
+        ? pyqSeo({ title, year: detectedYear, stage: detectedStage })
+        : isSyllabus
+          ? syllabusSeo({ title, summary: shortSummary })
+          : { title: fitTitle(title), description: metaDescription(shortSummary || `${title} - study resource and notes by e-Gurukulam for IAS.`) };
+      const pageTitle = seo.title;
       document.title = pageTitle;
 
       // 2. Set / update meta description
@@ -1415,7 +1416,7 @@ export default function ResourceDetailPage({ slug: propSlug, folder, year, stage
         metaDesc.setAttribute('name', 'description');
         document.head.appendChild(metaDesc);
       }
-      const descContent = shortSummary || `${title} - In-depth study resource and analytical notes by e-Gurukulam for IAS.`;
+      const descContent = isPYQ && shortSummary ? metaDescription(shortSummary) : seo.description;
       metaDesc.setAttribute('content', descContent);
 
       // 3. Set / update canonical link (Specific syllabus and PYQ canonical paths take strict priority)
@@ -1448,26 +1449,8 @@ export default function ResourceDetailPage({ slug: propSlug, folder, year, stage
       }
       canonicalLink.setAttribute('href', canonicalUrl);
 
-      // 4. Set / update meta keywords for Google AI indexing
-      let metaKeywords = document.querySelector('meta[name="keywords"]');
-      if (!metaKeywords) {
-        metaKeywords = document.createElement('meta');
-        metaKeywords.setAttribute('name', 'keywords');
-        document.head.appendChild(metaKeywords);
-      }
-      const keywordsList = [
-        'UPSC', 'IAS', 'Civil Services Examination',
-        title,
-        paperName,
-        category,
-        detectedYear !== 'General' ? `UPSC ${detectedYear}` : null,
-        detectedStage ? `UPSC ${detectedStage}` : null,
-        isPYQ ? 'Previous Year Questions' : null,
-        isPYQ ? 'PYQ' : null,
-        isSyllabus ? 'UPSC Syllabus' : null,
-        'Akella Raghavendra', 'e-Gurukulam for IAS'
-      ].filter(Boolean).join(', ');
-      metaKeywords.setAttribute('content', keywordsList);
+      // 4. Google ignores the meta keywords tag and it looks like keyword stuffing, so remove it.
+      document.querySelector('meta[name="keywords"]')?.remove();
 
       // 5. Open Graph & Twitter Social Metadata
       const updateMetaTag = (attr, key, val) => {
@@ -1482,7 +1465,7 @@ export default function ResourceDetailPage({ slug: propSlug, folder, year, stage
 
       const posterImg = bannerImage
         ? (bannerImage.startsWith('http') ? bannerImage : `https://egurukulamforias.com${bannerImage}`)
-        : 'https://egurukulamforias.com/images/egurukulam_logo.png';
+        : 'https://egurukulamforias.com/images/og-image.png';
 
       updateMetaTag('property', 'og:type', 'article');
       updateMetaTag('property', 'og:title', pageTitle);
@@ -1572,7 +1555,10 @@ export default function ResourceDetailPage({ slug: propSlug, folder, year, stage
       } else if (isSyllabus) {
         schemaData = {
           '@context': 'https://schema.org',
-          '@type': 'Course',
+          '@type': 'LearningResource',
+          'learningResourceType': 'Syllabus',
+          'inLanguage': 'en-IN',
+          'isAccessibleForFree': true,
           'name': `${title} - UPSC Civil Services Syllabus`,
           'description': descContent,
           'provider': {
@@ -1591,11 +1577,6 @@ export default function ResourceDetailPage({ slug: propSlug, folder, year, stage
             { '@type': 'Thing', 'name': 'UPSC Syllabus' },
             { '@type': 'Thing', 'name': title }
           ],
-          'hasCourseInstance': {
-            '@type': 'CourseInstance',
-            'courseMode': 'blended',
-            'courseWorkload': 'Self-paced comprehensive syllabus analysis'
-          },
           'datePublished': isoDate,
           'dateModified': isoDate,
           'author': authorObj,
@@ -1631,42 +1612,7 @@ export default function ResourceDetailPage({ slug: propSlug, folder, year, stage
 
       schemaScript.textContent = JSON.stringify(schemaData);
 
-      // 7. Inject BreadcrumbList JSON-LD
-      const breadcrumbScriptId = 'resource-breadcrumbs-jsonld';
-      let breadcrumbScript = document.getElementById(breadcrumbScriptId);
-      if (!breadcrumbScript) {
-        breadcrumbScript = document.createElement('script');
-        breadcrumbScript.id = breadcrumbScriptId;
-        breadcrumbScript.type = 'application/ld+json';
-        document.head.appendChild(breadcrumbScript);
-      }
-
-      const breadcrumbsItems = [
-        {
-          '@type': 'ListItem',
-          'position': 1,
-          'name': 'Home',
-          'item': 'https://egurukulamforias.com/'
-        },
-        {
-          '@type': 'ListItem',
-          'position': 2,
-          'name': isPYQ ? 'Previous Year Questions' : (isSyllabus ? 'Syllabus' : 'Resources'),
-          'item': isPYQ ? 'https://egurukulamforias.com/resources/pyqs' : (isSyllabus ? 'https://egurukulamforias.com/resources/upsc-syllabus' : 'https://egurukulamforias.com/resources')
-        },
-        {
-          '@type': 'ListItem',
-          'position': 3,
-          'name': title,
-          'item': canonicalUrl
-        }
-      ];
-
-      breadcrumbScript.textContent = JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'BreadcrumbList',
-        'itemListElement': breadcrumbsItems
-      });
+      // Breadcrumb trail and its data: src/components/Breadcrumbs.jsx
     }
 
     return () => {
@@ -1674,10 +1620,6 @@ export default function ResourceDetailPage({ slug: propSlug, folder, year, stage
       const schemaScript = document.getElementById('resource-schema-jsonld');
       if (schemaScript) {
         schemaScript.remove();
-      }
-      const bcScript = document.getElementById('resource-breadcrumbs-jsonld');
-      if (bcScript) {
-        bcScript.remove();
       }
       // Reset og:type to website
       const ogType = document.querySelector('meta[property="og:type"]');
@@ -1949,21 +1891,6 @@ export default function ResourceDetailPage({ slug: propSlug, folder, year, stage
                 <span>{backToStageLabel}</span>
               </button>
 
-              <div className="hidden md:flex items-center gap-1.5 text-xs font-serif font-medium text-[#7A6B5D] pl-3 border-l border-[#D5C3B0]/60">
-                <span onClick={() => navigate('/resources')} className="hover:text-[#8C3A27] cursor-pointer">Resources</span>
-                <span>/</span>
-                <span onClick={() => navigate('/resources/pyqs')} className="hover:text-[#8C3A27] cursor-pointer">PYQs</span>
-                {detectedYear && detectedYear !== 'General' && (
-                  <>
-                    <span>/</span>
-                    <span onClick={() => navigate(`/resources/pyqs/${detectedYear}`)} className="hover:text-[#8C3A27] cursor-pointer font-bold text-[#8C3A27]">{detectedYear}</span>
-                  </>
-                )}
-                <span>/</span>
-                <span onClick={() => navigate(`/resources/pyqs/${detectedYear}/${stageSlug}`)} className="hover:text-[#8C3A27] cursor-pointer font-bold text-[#8C3A27]">{detectedStage}</span>
-                <span>/</span>
-                <span className="text-[#5C4028] font-bold">{detectedCategory}</span>
-              </div>
             </div>
 
             {/* Right Badges */}

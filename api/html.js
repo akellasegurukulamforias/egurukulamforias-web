@@ -15,7 +15,10 @@ const REDIRECTS = {
   '/repository': '/resources',
   '/blog': '/current-affairs',
   '/insights': '/current-affairs',
-  '/journal': '/current-affairs'
+  '/journal': '/current-affairs',
+  '/apply': '/contact',
+  '/mentorship': '/programs',
+  '/ias-with-life': '/programs'
 };
 
 function escapeHtml(str) {
@@ -39,10 +42,14 @@ function escapeAttr(str) {
 // Pages the app really has. Anything else is a genuine 404 (not a "soft 404" with status 200).
 const KNOWN_PATHS = new Set([
   '/', '/home', '/about', '/philosophy', '/programs', '/courses', '/mentorship', '/ias-with-life',
-  '/test-series', '/sadhana', '/current-affairs', '/blog', '/insights', '/journal', '/resources',
+  '/test-series', '/sadhana', '/current-affairs', '/blog', '/insights', '/journal', '/resources', '/xfactor',
   '/repository', '/contact', '/connect', '/admission', '/apply'
 ]);
-const DETAIL_PREFIXES = ['/current-affairs/', '/resources/', '/blog/'];
+const DETAIL_PREFIXES = ['/current-affairs/', '/resources/', '/blog/', '/xfactor/'];
+const DEFAULT_IMAGE = 'https://egurukulamforias.com/images/og-image.png';
+// Every published article, paper and video is in routeMetadata (rebuilt on each Publish), so a detail
+// address that is not there is a page that does not exist. Safety: only trust this when the list is loaded.
+const HAS_FULL_LIST = Object.keys(routeMetadata || {}).length > 40;
 
 export default function handler(req) {
   try {
@@ -132,6 +139,10 @@ export default function handler(req) {
           `<meta name="twitter:image" content="${escapeAttr(meta.imageUrl)}" />`
         );
       }
+      // The picture size tags describe the default share image only
+      if (meta.imageUrl !== DEFAULT_IMAGE) {
+        html = html.replace(/\s*<meta[^>]*property=["']og:image:(?:width|height)["'][^>]*>/gi, '');
+      }
     } else {
       const canonicalUrl = target === '/' 
         ? 'https://egurukulamforias.com/' 
@@ -172,8 +183,9 @@ export default function handler(req) {
     }
 
     const isKnown = !!meta || KNOWN_PATHS.has(cleanPath) || KNOWN_PATHS.has(target) ||
-      DETAIL_PREFIXES.some((pre) => cleanPath.startsWith(pre));
+      (!HAS_FULL_LIST && DETAIL_PREFIXES.some((pre) => cleanPath.startsWith(pre)));
     if (!isKnown) {
+      html = html.replace(/\s*<meta[^>]*name=["']robots["'][^>]*>/gi, '');
       html = html.replace('</head>', '  <meta name="robots" content="noindex" />\n  </head>');
     }
 

@@ -5,7 +5,7 @@
 
 export const PHONE_DISPLAY = '88978 26108';
 export const PHONE_TEL = '+918897826108';
-export const BATCH_START = '10 December 2026'; // Confirmed. Set to '' to hide every batch-date line.
+export const BATCH_START = ''; // Batch date removed on request. Put a date here (e.g. '10 December 2026') to show it again everywhere.
 
 const batchLine = BATCH_START ? `The next batch starts on ${BATCH_START}. ` : '';
 

@@ -19,6 +19,17 @@ const stripLeadingEmoji = (str) => {
   return str.replace(/^[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}\u{2702}-\u{27B0}\u{24C2}-\u{1F251}]\s*/u, '').trim();
 };
 
+// Small XFactor logo used in the menu instead of plain text
+function XFactorMark() {
+  return (
+    <>
+      <span className="nav-xf-tile">X</span>
+      <span className="nav-xf-word">Factor</span>
+      <svg className="nav-xf-spark" aria-hidden="true" viewBox="0 0 20 20" width="11" height="11"><path d="M10 0 C11 6 14 9 20 10 C14 11 11 14 10 20 C9 14 6 11 0 10 C6 9 9 6 10 0Z" fill="#E8A33D" stroke="#2A1E18" strokeWidth="1" /></svg>
+    </>
+  );
+}
+
 export default function Header({ currentPath, navigate, onOpenPopup }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -218,6 +229,7 @@ export default function Header({ currentPath, navigate, onOpenPopup }) {
     { path: '/test-series', label: 'Test Series' },
     { path: '/current-affairs', label: 'Current Affairs' },
     { path: '/resources', label: 'Resources' },
+    { path: '/xfactor', label: 'XFactor' },
     { path: '/contact', label: 'Begin Your Journey With Us', isBadge: true },
   ];
 
@@ -574,13 +586,14 @@ export default function Header({ currentPath, navigate, onOpenPopup }) {
                   e.preventDefault();
                   handleNavClick(item.path);
                 }}
-                className={`nav-link manuscript-link transition-colors py-1 shrink-0 ${
-                  isActive
+                aria-label={item.path === '/xfactor' ? 'XFactor' : undefined}
+                className={`nav-link manuscript-link transition-colors py-1 shrink-0 ${item.path === '/xfactor' ? `nav-xf ${isActive ? 'nav-xf-on' : ''}` : ''} ${
+                  isActive && item.path === '/xfactor' ? 'text-[#8C3A27]' : isActive
                     ? 'text-[#8C3A27] nav-wavy'
                     : 'text-[#1A0F0B] hover:text-[#8C3A27]'
                 }`}
               >
-                {item.label}
+                {item.path === '/xfactor' ? <XFactorMark /> : item.label}
               </a>
             );
           })}
@@ -1077,7 +1090,7 @@ export default function Header({ currentPath, navigate, onOpenPopup }) {
                   isActive ? 'text-[#8C3A27]' : 'text-[#140C08]'
                 }`}
               >
-                {item.label}
+                {item.path === '/xfactor' ? <span className="nav-xf nav-xf-m"><XFactorMark /></span> : item.label}
               </a>
             );
           })}
