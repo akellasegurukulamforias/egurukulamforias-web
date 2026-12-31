@@ -14,7 +14,7 @@ export const SERIES = [
     label: 'Beyond Your Preparation',
     short: 'Beyond Your Preparation',
     tagline: 'Mindset, courage and life skills that no syllabus teaches.',
-    empty: 'New episodes in this section are coming soon.',
+    empty: 'Coming soon',
   },
   {
     key: 'daap',
@@ -22,7 +22,7 @@ export const SERIES = [
     label: 'DAAP',
     short: 'DAAP',
     tagline: 'Daily Answer Analysis Program: write, compare and improve your answers every day.',
-    empty: 'DAAP episodes will appear here as soon as they are uploaded.',
+    empty: 'Coming soon',
   },
   {
     key: 'vijaya',
@@ -30,7 +30,7 @@ export const SERIES = [
     label: 'Vijayapatham',
     short: 'Vijayapatham',
     tagline: 'The Prelims 2027 path: plans, priorities and PYQ-based strategy.',
-    empty: 'Vijayapatham episodes will appear here as soon as they are uploaded.',
+    empty: 'Coming soon',
   },
 ];
 
