@@ -244,8 +244,7 @@ export function xfactorMedia(row) {
     excerpt: row.Excerpt !== undefined ? row.Excerpt : excerptOf(content),
     image: id ? `https://drive.google.com/thumbnail?id=${id[1]}&sz=w1200` : own || row.Image || firstImage(content),
     // Show the row when there is something to watch or read
-    // (rows that still carry the sample title "your title here" stay hidden)
-    show: !/your title here/i.test(String(row.Title || row.title || '')) && Boolean(video || hasContent || realText(row.Description || row.description)),
+    show: Boolean(video || hasContent || realText(row.Description || row.description)),
   };
 }
 
