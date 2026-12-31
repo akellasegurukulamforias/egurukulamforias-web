@@ -350,7 +350,7 @@ export default function XFactorPage({ navigate }) {
             })}
           </div>
           <div className="xf-up mt-8 flex flex-wrap gap-x-10 gap-y-3" style={{ '--d': '.9s' }}>
-            {[[rows.length, '', rows.length === 1 ? 'episode live' : 'episodes live'], [SERIES.length, '', 'series']].map(([n, sfx, label]) => (
+            {[[rows.length, '', rows.length === 1 ? 'episode live' : 'episodes live'], [SERIES.length, '', 'series']].filter(([n]) => n > 0).map(([n, sfx, label]) => (
               <div key={label} className="flex items-baseline gap-2">
                 <span className="font-serif-header text-5xl tabular-nums" style={{ color: '#E8A33D', textShadow: '3px 3px 0 #8C3A27' }}><Count to={n} suffix={sfx} /></span>
                 <span className="text-sm font-bold tracking-wider text-[#D9C7B0] uppercase">{label}</span>
@@ -422,7 +422,7 @@ export default function XFactorPage({ navigate }) {
           ) : (
             <div className="rounded-3xl border-[3px] border-dashed border-[#2A1E18] p-10 text-center">
               <Sparkles className="w-8 h-8 mx-auto text-[#8C3A27]" aria-hidden="true" />
-              <p className="font-serif-header text-2xl mt-2">First episodes are on the way.</p>
+              <p className="font-serif-header text-2xl mt-2">Coming soon</p>
             </div>
           )}
         </div>
@@ -479,8 +479,9 @@ export default function XFactorPage({ navigate }) {
                 </Rail>
                 </div>
               ) : (
-                <div className="lg:col-span-3 rounded-2xl border-2 border-dashed p-8 text-center xf-rev" style={{ borderColor: st.accent, color: st.sub }}>
-                  {loading ? 'Loading…' : s.empty}
+                <div className="lg:col-span-3 rounded-2xl border-2 border-dashed p-10 text-center xf-rev flex flex-col items-center gap-4" style={{ borderColor: st.accent, color: st.ink, background: `${st.bg}CC` }}>
+                  <span className="xf-hop w-16 h-16 rounded-full border-2 border-[#2A1E18] flex items-center justify-center" style={{ background: st.badge, color: st.badgeInk, boxShadow: `4px 4px 0 ${st.shadow}` }}><Sparkles className="w-7 h-7" aria-hidden="true" /></span>
+                  <span className="text-4xl leading-tight" style={{ fontFamily: 'var(--font-hand), Kalam, cursive', fontWeight: 700 }}>{loading ? 'Loading…' : s.empty}</span>
                 </div>
               )}
             </div>
