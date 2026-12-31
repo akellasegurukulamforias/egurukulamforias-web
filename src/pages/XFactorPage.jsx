@@ -12,7 +12,7 @@ const ICONS = { beyond: Compass, daap: PenLine, vijaya: MapIcon };
 
 // Each series gets its own "stage" colours
 const STAGES = {
-  beyond: { bg: '#F1E9DC', ink: '#2A1E18', sub: '#5C4028', accent: '#8C3A27', card: '#FEFAF0', shadow: '#2A1E18', num: '#E8A33D', numLine: '#2A1E18', mark: '#E8A33D', markInk: '#2A1E18', badge: '#8C3A27', badgeInk: '#FEFAF0', tag: '#FEFAF0', tagInk: '#2A1E18' },
+  beyond: { bg: '#F1E9DC', ink: '#2A1E18', sub: '#5C4028', accent: '#8C3A27', card: '#FEFAF0', shadow: '#2A1E18', num: '#E8A33D', numLine: '#2A1E18', foot: '#D0AF8F', mark: '#E8A33D', markInk: '#2A1E18', badge: '#8C3A27', badgeInk: '#FEFAF0', tag: '#FEFAF0', tagInk: '#2A1E18' },
   daap: { bg: '#8C3A27', ink: '#FEFAF0', sub: '#F3D9C9', accent: '#FEFAF0', card: '#FEFAF0', shadow: '#2A1E18', num: '#E8A33D', numLine: '#2A1E18', mark: '#2A1E18', markInk: '#E8A33D', badge: '#E8A33D', badgeInk: '#2A1E18', tag: '#FEFAF0', tagInk: '#2A1E18' },
   vijaya: { bg: '#2A1E18', ink: '#FEFAF0', sub: '#D9C7B0', accent: '#E8A33D', card: '#FEFAF0', shadow: '#8C3A27', num: '#FEFAF0', numLine: '#8C3A27', mark: '#8C3A27', markInk: '#FEFAF0', badge: '#E8A33D', badgeInk: '#2A1E18', tag: '#3B2B22', tagInk: '#FEFAF0' },
 };
@@ -36,7 +36,7 @@ function Scene({ k }) {
         </g>
         <circle cx="330" cy="430" r="120" fill="#E8A33D" opacity=".28" />
         <path d="M0 470 L150 380 L260 450 L420 340 L600 470 L760 400 L930 480 L1110 370 L1270 460 L1440 390 V560 H0Z" fill="#D9BFA0" opacity=".65" />
-        <path d="M0 520 L200 450 L380 515 L560 440 L780 525 L980 455 L1180 520 L1440 450 V560 H0Z" fill="#C49A78" opacity=".6" />
+        <path d="M0 520 L200 450 L380 515 L560 440 L780 525 L980 455 L1180 520 L1440 450 V560 H0Z" fill="#D0AF8F" />
       </svg>
     );
   }
@@ -436,7 +436,8 @@ export default function XFactorPage({ navigate }) {
         return (
           <section key={s.key} id={`xf-${s.key}`} className="relative px-4 sm:px-6 lg:px-8 pt-20 pb-10 md:pt-24 md:pb-14 scroll-mt-24 overflow-hidden" style={{ background: st.bg, color: st.ink }}>
             <Scene k={s.key} />
-            <Wave fill={idx > 0 ? STAGES[SERIES[idx - 1].key].bg : '#FEFAF0'} />
+            {/* the wave takes the colour at the bottom of the section above, so the two join without a line */}
+            <Wave fill={idx > 0 ? STAGES[SERIES[idx - 1].key].foot || STAGES[SERIES[idx - 1].key].bg : '#FEFAF0'} />
             <span aria-hidden="true" data-par className="xf-par absolute right-3 md:right-10 top-3 font-serif-header leading-none select-none pointer-events-none text-[3.75rem] sm:text-[6rem] md:text-[9rem]" style={{ '--f': '-40px', color: st.num, WebkitTextStroke: `3px ${st.numLine}`, paintOrder: 'stroke fill', textShadow: `6px 6px 0 ${st.numLine}` }}>
               {String(idx + 1).padStart(2, '0')}
             </span>
@@ -489,7 +490,7 @@ export default function XFactorPage({ navigate }) {
 
       {/* CTA */}
       <section className="relative overflow-hidden bg-[#E8A33D] px-4 pt-20 pb-14 text-center">
-        <Wave fill="#2A1E18" />
+        <Wave fill="#4A372C" />
         {[['8%', '30%', 0], ['88%', '40%', -1.5], ['20%', '75%', -3], ['78%', '78%', -2]].map(([l, t, dl], i) => (
           <svg key={i} aria-hidden="true" className="xf-float absolute w-9 h-9 text-[#2A1E18]/70" style={{ left: l, top: t, animationDelay: `${dl}s` }} viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 4l4 11 12 1-9 8 3 12-10-7-10 7 3-12-9-8 12-1z" /></svg>
         ))}
