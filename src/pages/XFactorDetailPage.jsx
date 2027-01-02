@@ -132,12 +132,14 @@ export default function XFactorDetailPage({ slug, navigate }) {
   }
 
   // ---------- shared pieces ----------
+  // A Short is vertical (9:16): tall player on the left, title and text on the right
+  const tall = Boolean(v.video && v.video.short);
   const player = !v.video ? (
     <div className="relative w-full overflow-hidden rounded-3xl border border-[#D5C3B0] shadow-xl" style={{ aspectRatio: '16 / 9' }}>
       <XFactorCover item={v} large />
     </div>
   ) : (
-    <div className="w-full overflow-hidden rounded-3xl border border-[#D5C3B0] shadow-xl bg-black" style={{ aspectRatio: '16 / 9' }}>
+    <div className="w-full overflow-hidden rounded-3xl border border-[#D5C3B0] shadow-xl bg-black" style={tall ? { aspectRatio: '9 / 16', width: 'min(100%, 380px, calc((100vh - var(--site-header-height, 134px) - 48px) * 0.5625))', minWidth: 'min(100%, 250px)', margin: '0 auto' } : { aspectRatio: '16 / 9' }}>
       {playing ? (
         <iframe
           className="w-full h-full"
@@ -148,7 +150,7 @@ export default function XFactorDetailPage({ slug, navigate }) {
         />
       ) : (
         <button type="button" onClick={() => setPlaying(true)} aria-label={`Play ${v.title}`} className="relative w-full h-full group cursor-pointer">
-          <XFactorCover item={v} large />
+          <XFactorCover item={v} large wide={!tall} />
           <span className="absolute inset-0 bg-black/30 group-hover:bg-black/10 transition" />
           <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-20 h-20 rounded-full bg-[#8C3A27] border-2 border-[#FEFAF0] flex items-center justify-center group-hover:scale-110 transition-transform">
             <Play size={32} fill="#FEFAF0" color="#FEFAF0" className="ml-1" />
@@ -194,8 +196,8 @@ export default function XFactorDetailPage({ slug, navigate }) {
   const bottomNav = (
     <div className="bg-[#FAF6EE] p-5 sm:p-6 rounded-3xl border border-[#D5C3B0] shadow-sm flex flex-wrap items-center justify-between gap-4">
       <div className="flex flex-wrap items-center gap-3 min-w-0 w-full sm:w-auto">
-        <Link to="/xfactor" navigate={navigate} className="btn-terracotta-outline-pill text-xs py-2.5 px-6 font-serif font-bold cursor-pointer shrink-0 w-full sm:w-auto inline-flex items-center justify-center no-underline">
-          <span>← All XFactor</span>
+        <Link to="/xfactor/all" navigate={navigate} className="btn-terracotta-outline-pill text-xs py-2.5 px-6 font-serif font-bold cursor-pointer shrink-0 w-full sm:w-auto inline-flex items-center justify-center no-underline">
+          <span>← All episodes</span>
         </Link>
         {prevVideo && (
           <Link to={`/xfactor/${prevVideo.slug}`} navigate={navigate} title={prevVideo.title} className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[#FFFDF8] border border-[#D5C3B0]/60 hover:border-[#8C3A27] transition-all group cursor-pointer text-xs font-serif font-bold text-[#221814] no-underline">
@@ -218,6 +220,21 @@ export default function XFactorDetailPage({ slug, navigate }) {
     </div>
   );
 
+  const titleBlock = (
+    <>
+              <h1 itemProp="name" className="text-[#6C1D18] font-serif font-bold leading-tight" style={{ fontSize: 'clamp(1.6rem, 2.4vw, 2.3rem)' }}>{v.title}</h1>
+              {summary}
+              <div className="flex flex-wrap gap-2">
+                {prevVideo && <Link to={`/xfactor/${prevVideo.slug}`} navigate={navigate} className="btn-terracotta-outline-pill text-xs py-2 px-4 font-serif font-bold no-underline">← Previous</Link>}
+                {nextVideo && <Link to={`/xfactor/${nextVideo.slug}`} navigate={navigate} className="btn-terracotta-pill text-xs py-2 px-4 font-serif font-bold no-underline">Read next →</Link>}
+              </div>
+    </>
+  );
+  const notes = textBlock && <div className={`xf-d-right xf-notes ${tall ? '' : 'lg:col-span-3'} bg-[#FFFDF8] rounded-3xl border-2 border-[#2A1E18] p-5 sm:p-10`} style={{ boxShadow: '8px 8px 0 #8C3A27' }}>
+              <p className="text-xs font-bold tracking-[0.25em] text-[#8C3A27] mb-4 inline-flex items-center gap-2"><span className="inline-block w-8 h-[3px] bg-[#8C3A27]" />{v.video ? 'NOTES FROM THIS VIDEO' : series.label.toUpperCase()}</p>
+              {textBlock}
+            </div>;
+
   // ---------- LAYOUT: SPLIT ----------
   {
     return (
@@ -227,20 +244,12 @@ export default function XFactorDetailPage({ slug, navigate }) {
         </div>
         <article itemScope itemType={v.video ? 'https://schema.org/VideoObject' : 'https://schema.org/Article'} className="max-w-7xl mx-auto">
           <div className="xf-d-in mb-6 flex items-center justify-between gap-4 flex-wrap">{backBtn}{badges}</div>
-          <div className={textBlock ? 'grid lg:grid-cols-5 gap-8 items-start' : 'max-w-3xl mx-auto'}>
-            <aside className={`xf-d-left space-y-5 ${textBlock ? 'lg:col-span-2 lg:sticky' : ''}`} style={{ top: 'calc(var(--site-header-height, 134px) + 16px)' }}>
+          <div className={tall ? 'xf-tall grid gap-8 items-start' : textBlock ? 'grid lg:grid-cols-5 gap-8 items-start' : 'max-w-3xl mx-auto'}>
+            <aside className={`xf-d-left space-y-5 ${tall ? 'lg:sticky' : textBlock ? 'lg:col-span-2 lg:sticky' : ''}`} style={{ top: 'calc(var(--site-header-height, 134px) + 16px)' }}>
               <div className="xf-player-wrap">{player}</div>
-              <h1 itemProp="name" className="text-[#6C1D18] font-serif font-bold leading-tight" style={{ fontSize: 'clamp(1.6rem, 2.4vw, 2.3rem)' }}>{v.title}</h1>
-              {summary}
-              <div className="flex flex-wrap gap-2">
-                {prevVideo && <Link to={`/xfactor/${prevVideo.slug}`} navigate={navigate} className="btn-terracotta-outline-pill text-xs py-2 px-4 font-serif font-bold no-underline">← Previous</Link>}
-                {nextVideo && <Link to={`/xfactor/${nextVideo.slug}`} navigate={navigate} className="btn-terracotta-pill text-xs py-2 px-4 font-serif font-bold no-underline">Read next →</Link>}
-              </div>
+              {!tall && titleBlock}
             </aside>
-            {textBlock && <div className="xf-d-right xf-notes lg:col-span-3 bg-[#FFFDF8] rounded-3xl border-2 border-[#2A1E18] p-5 sm:p-10" style={{ boxShadow: '8px 8px 0 #8C3A27' }}>
-              <p className="text-xs font-bold tracking-[0.25em] text-[#8C3A27] mb-4 inline-flex items-center gap-2"><span className="inline-block w-8 h-[3px] bg-[#8C3A27]" />{v.video ? 'NOTES FROM THIS VIDEO' : series.label.toUpperCase()}</p>
-              {textBlock}
-            </div>}
+            {tall ? <div className="min-w-0 space-y-6"><div className="space-y-5">{titleBlock}</div>{notes}</div> : notes}
           </div>
           <div className="xf-d-in mt-8">{bottomNav}</div>
         </article>
@@ -249,6 +258,8 @@ export default function XFactorDetailPage({ slug, navigate }) {
           <ChevronRight className="w-5 h-5 -rotate-90" />
         </button>
         <style>{`
+          @media (min-width:1024px){.xf-tall{grid-template-columns:min(380px, calc((100vh - var(--site-header-height, 134px) - 48px) * 0.5625)) minmax(0,1fr)}}
+          .xf-notes .editorial-article-body :is(h1,h2,h3){line-height:1.45!important}
           .xf-d-in{animation:xfdUp .7s .05s ease both}
           .xf-d-left{animation:xfdLeft .8s .1s cubic-bezier(.2,.9,.25,1) both}
           .xf-d-right{animation:xfdUp .9s .25s cubic-bezier(.2,.9,.25,1) both}
@@ -256,7 +267,7 @@ export default function XFactorDetailPage({ slug, navigate }) {
           .xf-player-wrap:hover{transform:translateY(-4px) rotate(-.6deg)}
           .xf-kid{opacity:0;transform:translateY(22px);transition:opacity .6s ease, transform .6s ease}
           .xf-kid-in{opacity:1;transform:none}
-          .xf-notes .editorial-article-body h2::before{content:'';display:block;width:0;height:3px;background:#8C3A27;margin-bottom:6px;transition:width .8s .2s ease}
+          .xf-notes .editorial-article-body h2::before{content:'';display:block;width:0;height:3px;background:#8C3A27;margin-bottom:12px;transition:width .8s .2s ease}
           .xf-notes .editorial-article-body h2.xf-kid-in::before{width:56px}
           @keyframes xfdUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
           @keyframes xfdLeft{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}

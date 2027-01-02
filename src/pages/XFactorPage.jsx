@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Play, ExternalLink, Compass, PenLine, Map as MapIcon, ArrowRight, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { Play, ExternalLink, Compass, PenLine, Map as MapIcon, Search, ArrowRight, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import Link from '../components/Link';
 import XFactorCover from '../components/XFactorCover';
 import { SERIES, CHANNEL_URL, useXFactorRows } from '../utils/xfactor';
@@ -258,7 +258,7 @@ function Wave({ fill }) {
   );
 }
 
-function Rail({ children, label }) {
+function Rail({ children, label, action }) {
   const ref = useRef(null);
   const by = (d) => ref.current && ref.current.scrollBy({ left: d * Math.min(ref.current.clientWidth * 0.8, 520), behavior: 'smooth' });
   return (
@@ -266,9 +266,12 @@ function Rail({ children, label }) {
       <div ref={ref} className="xf-rail flex items-start gap-6 overflow-x-auto overflow-y-hidden snap-x snap-mandatory px-2 pt-5 pb-8 -mx-2" aria-label={label}>
         {children}
       </div>
-      <div className="hidden md:flex justify-end gap-3">
+      <div className="flex items-center justify-between gap-3">
+        {action || <span />}
+        <span className="hidden md:flex gap-3">
         <button type="button" aria-label="Scroll left" onClick={() => by(-1)} className="xf-arrow"><ChevronLeft className="w-5 h-5" /></button>
         <button type="button" aria-label="Scroll right" onClick={() => by(1)} className="xf-arrow"><ChevronRight className="w-5 h-5" /></button>
+        </span>
       </div>
     </div>
   );
@@ -277,7 +280,7 @@ function Rail({ children, label }) {
 function VideoCard({ v, i, stage, navigate }) {
   const tilt = [-2.2, 1.6, -1.2, 2.2, -1.8][i % 5];
   return (
-    <div className="xf-rev snap-start shrink-0 w-[78vw] sm:w-[340px]" style={{ transitionDelay: `${Math.min(i, 6) * 90}ms`, perspective: 900 }}>
+    <div className={`xf-rev snap-start shrink-0 ${v.video && v.video.short ? 'w-[60vw] sm:w-[250px]' : 'w-[78vw] sm:w-[340px]'}`} style={{ transitionDelay: `${Math.min(i, 6) * 90}ms`, perspective: 900 }}>
     <Link
       to={`/xfactor/${v.slug}`}
       navigate={navigate}
@@ -287,8 +290,8 @@ function VideoCard({ v, i, stage, navigate }) {
       style={{ '--tilt': `${tilt}deg`, background: stage.card, boxShadow: `7px 7px 0 ${stage.shadow}` }}
     >
       <span aria-hidden="true" className="xf-shine" />
-      <span className="relative block aspect-video overflow-hidden rounded-lg border border-[#2A1E18]/30 bg-black/10">
-        <XFactorCover item={v} />
+      <span className={`relative block ${v.video && v.video.short ? 'aspect-[4/5]' : 'aspect-video'} overflow-hidden rounded-lg border border-[#2A1E18]/30 bg-black/10`}>
+        <XFactorCover item={v} wide={!(v.video && v.video.short)} />
         {v.video && <span className="xf-play absolute left-1/2 top-1/2 w-14 h-14 rounded-full bg-[#8C3A27] border-2 border-[#FEFAF0] flex items-center justify-center">
           <Play size={22} fill="#FEFAF0" color="#FEFAF0" className="ml-0.5" />
         </span>}
@@ -296,7 +299,7 @@ function VideoCard({ v, i, stage, navigate }) {
       <span className="flex flex-col gap-1.5 pt-3 px-1">
         {v.date && <span className="text-[11px] font-bold tracking-wider text-[#8C3A27]">{v.date}</span>}
         <span className="text-[1.65rem] leading-[1.15] text-[#140C08] line-clamp-3" style={{ fontFamily: 'var(--font-hand), Kalam, cursive', fontWeight: 700 }}>{v.title}</span>
-        {(v.description || v.excerpt) && <span className="text-sm text-[#5C4028] leading-snug line-clamp-2">{v.description || v.excerpt}</span>}
+        {!(v.video && v.video.short) && (v.description || v.excerpt) && <span className="text-sm text-[#5C4028] leading-snug line-clamp-2">{v.description || v.excerpt}</span>}
         <span className="pt-1 inline-flex items-center gap-1.5 text-sm font-bold text-[#8C3A27]">{v.video ? 'Watch and read' : 'Read now'} <ArrowRight className="xf-arrow-go w-4 h-4" aria-hidden="true" /></span>
       </span>
     </Link>
@@ -348,6 +351,11 @@ export default function XFactorPage({ navigate }) {
                 </a>
               );
             })}
+            {rows.length > 0 && (
+              <Link to="/xfactor/all" navigate={navigate} className="xf-all inline-flex items-center gap-2 rounded-full border-2 border-[#FEFAF0] bg-[#E8A33D] px-5 py-2.5 text-sm font-bold text-[#2A1E18] no-underline min-h-[44px]">
+                <Search className="w-4 h-4" aria-hidden="true" /> Find any episode
+              </Link>
+            )}
           </div>
           <div className="xf-up mt-8 flex flex-wrap gap-x-10 gap-y-3" style={{ '--d': '.9s' }}>
             {[[rows.length, '', rows.length === 1 ? 'episode live' : 'episodes live'], [SERIES.length, '', 'series']].filter(([n]) => n > 0).map(([n, sfx, label]) => (
@@ -404,7 +412,7 @@ export default function XFactorPage({ navigate }) {
               style={{ boxShadow: '12px 12px 0 #8C3A27' }}
             >
               <span aria-hidden="true" className="xf-shine" />
-              <span className="relative md:col-span-3 block aspect-video md:aspect-auto md:min-h-[340px] bg-black">
+              <span className={`relative md:col-span-3 block overflow-hidden bg-black md:aspect-auto ${latest.video && latest.video.short ? 'aspect-square md:min-h-[480px]' : 'aspect-video md:min-h-[340px]'}`}>
                 <XFactorCover item={latest} large className="transition-transform duration-700 group-hover:scale-105" />
                 {latest.video && <span className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />}
                 {latest.video && <span className="xf-play xf-play-lg absolute left-1/2 top-1/2 w-24 h-24 rounded-full bg-[#8C3A27] border-[3px] border-[#FEFAF0] flex items-center justify-center">
@@ -466,8 +474,12 @@ export default function XFactorPage({ navigate }) {
 
               {list.length ? (
                 <div className="lg:col-span-3 min-w-0">
-                <Rail label={`${s.label} videos`}>
-                  {list.map((v, i) => <VideoCard key={v.slug} v={v} i={i} stage={st} navigate={navigate} />)}
+                <Rail label={`${s.label} episodes`} action={(
+                  <Link to={`/xfactor/all?series=${s.key}`} navigate={navigate} className="xf-all inline-flex items-center gap-2 rounded-full border-2 px-5 min-h-[44px] text-sm font-bold no-underline" style={{ background: st.badge, color: st.badgeInk, borderColor: '#2A1E18', boxShadow: `4px 4px 0 ${st.shadow}` }}>
+                    View all {list.length > 1 ? `${list.length} episodes` : 'episodes'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </Link>
+                )}>
+                  {list.slice(0, 8).map((v, i) => <VideoCard key={v.slug} v={v} i={i} stage={st} navigate={navigate} />)}
                   {list.length < 2 && (
                     <div className="xf-rev snap-start shrink-0 self-stretch hidden sm:flex w-[260px] rounded-2xl border-2 border-dashed items-center justify-center text-center p-6 text-sm font-bold" style={{ borderColor: st.accent, color: st.ink, background: `${st.bg}CC` }}>
                       <span className="flex flex-col items-center gap-3">
@@ -503,6 +515,9 @@ export default function XFactorPage({ navigate }) {
       </section>
 
       <style>{`
+        .xf-rail::-webkit-scrollbar{display:none}
+        .xf-all{transition:transform .2s ease}
+        .xf-all:hover{transform:translateY(-3px) rotate(-1.5deg)}
         .xf-mark{position:relative;display:inline-block;padding:0 .16em;z-index:0;transform:rotate(-1.5deg)}
         .xf-mark::before{content:'';position:absolute;inset:.06em 0;background:var(--mark);border-radius:.08em .2em .06em .16em;z-index:-1;transform:scaleX(0);transform-origin:left;transition:transform .7s .25s cubic-bezier(.6,0,.2,1)}
         .xf-in .xf-mark::before{transform:scaleX(1)}
@@ -564,7 +579,7 @@ export default function XFactorPage({ navigate }) {
         .xf-chip:hover{background:#FEFAF0;color:#2A1E18;transform:translateY(-3px) rotate(-2deg)}
         .xf-rev{opacity:0;transform:translateY(28px);transition:opacity .7s ease, transform .7s ease}
         .xf-rev.xf-in{opacity:1;transform:none}
-        .xf-rail{scrollbar-width:thin;scrollbar-color:#8C3A27 transparent;scroll-padding-left:8px}
+        .xf-rail{scrollbar-width:none;scroll-padding-left:8px}
         .xf-polaroid{transform:rotate(var(--tilt)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease;transform-style:preserve-3d}
         .xf-polaroid:hover{transform:rotate(0deg) translateY(-8px) scale(1.03) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
         .xf-play{transform:translate(-50%,-50%) scale(.9);transition:transform .25s ease}
