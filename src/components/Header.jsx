@@ -441,15 +441,15 @@ export default function Header({ currentPath, navigate, onOpenPopup }) {
               Reach Us:
             </span>
             <div className="flex items-center gap-2 tracking-wide text-xs md:text-sm">
-              <a href="tel:+918897826108" className="hover:text-[#D4AF37] transition-colors">
+              <a href="tel:+918897826108" className="inline-block py-1 -my-1 hover:text-[#D4AF37] transition-colors">
                 +91 88978 26108
               </a>
               <span className="opacity-40">•</span>
-              <a href="tel:+919912211109" className="hover:text-[#D4AF37] transition-colors">
+              <a href="tel:+919912211109" className="inline-block py-1 -my-1 hover:text-[#D4AF37] transition-colors">
                 +91 99122 11109
               </a>
               <span className="opacity-40">•</span>
-              <a href="tel:+918985894254" className="hover:text-[#D4AF37] transition-colors">
+              <a href="tel:+918985894254" className="inline-block py-1 -my-1 hover:text-[#D4AF37] transition-colors">
                 +91 89858 94254
               </a>
             </div>
@@ -512,7 +512,7 @@ export default function Header({ currentPath, navigate, onOpenPopup }) {
         <button 
           type="button"
           onClick={() => onOpenPopup && onOpenPopup(0)}
-          className="flex items-center gap-1.5 shrink-0 bg-[#732D1B] hover:bg-[#5C2415] px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest text-[#FFD700] border border-[#C5A059]/40 shadow-xs transition-all cursor-pointer group z-10"
+          className="flex items-center gap-1.5 shrink-0 bg-[#732D1B] hover:bg-[#5C2415] px-2.5 min-h-[24px] rounded-full text-[10px] font-mono font-bold uppercase tracking-widest text-[#FFD700] border border-[#C5A059]/40 shadow-xs transition-all cursor-pointer group z-10"
           title="Click to view active announcement poster modal"
         >
           <Sparkles className="w-3 h-3 text-[#FFD700] group-hover:scale-110 transition-transform" />
@@ -528,7 +528,7 @@ export default function Header({ currentPath, navigate, onOpenPopup }) {
                 key={`${item.id}-${idx}`}
                 type="button"
                 onClick={item.onClick}
-                className="inline-flex items-center gap-2 hover:text-[#FFD700] transition-colors cursor-pointer text-left bg-transparent border-0 p-0 text-xs font-serif font-bold group"
+                className="inline-flex items-center gap-2 min-h-[24px] hover:text-[#FFD700] transition-colors cursor-pointer text-left bg-transparent border-0 p-0 text-xs font-serif font-bold group"
               >
                 <span>{item.icon}</span>
                 <span className="group-hover:underline underline-offset-2">{item.text}</span>

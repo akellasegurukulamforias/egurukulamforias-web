@@ -113,7 +113,7 @@ export default function AspirantJourney({ navigate, intro, outro, portraitError,
           <div className="aj-glow" style={{ transform: `scale(${0.5 + (done ? 5 : active) * 0.22})`, opacity: 0.25 + (done ? 5 : active) * 0.15 }} />
           <div className="aj-pic">
             {!portraitError ? (
-              <img src="/images/akella-900.webp" alt="Akella Raghavendra Sir" width="900" height="1145" loading="lazy" decoding="async" onError={() => setPortraitError && setPortraitError(true)} />
+              <img src="/images/akella-900.webp" srcSet="/images/akella-480.webp 480w, /images/akella-900.webp 900w" sizes="(min-width: 768px) 380px, 80vw" alt="Akella Raghavendra Sir" width="900" height="1145" loading="lazy" decoding="async" onError={() => setPortraitError && setPortraitError(true)} />
             ) : (
               <div style={{ padding: 24, textAlign: 'center' }}><Award size={44} color="#8C3A27" /></div>
             )}

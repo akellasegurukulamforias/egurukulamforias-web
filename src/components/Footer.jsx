@@ -187,9 +187,9 @@ export default function Footer({ navigate }) {
               <div className="flex items-start gap-2.5">
                 <Phone className="w-4 h-4 text-[#C5A059] shrink-0 mt-0.5" />
                 <div className="space-y-1 font-medium">
-                  <div><a href="tel:+918897826108" className="hover:text-[#C5A059] transition-colors">+91 8897826108</a></div>
-                  <div><a href="tel:+919912211109" className="hover:text-[#C5A059] transition-colors">+91 9912211109</a></div>
-                  <div><a href="tel:+918985894254" className="hover:text-[#C5A059] transition-colors">+91 8985894254</a></div>
+                  <div><a href="tel:+918897826108" className="inline-block py-1 hover:text-[#C5A059] transition-colors">+91 8897826108</a></div>
+                  <div><a href="tel:+919912211109" className="inline-block py-1 hover:text-[#C5A059] transition-colors">+91 9912211109</a></div>
+                  <div><a href="tel:+918985894254" className="inline-block py-1 hover:text-[#C5A059] transition-colors">+91 8985894254</a></div>
                 </div>
               </div>
 

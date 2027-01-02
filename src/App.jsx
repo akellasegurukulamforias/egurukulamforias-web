@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
+import React, { useState, useEffect, useRef, useLayoutEffect, Suspense } from 'react';
 import { Analytics } from '@vercel/analytics/react';
 import Header from './components/Header';
 import Footer from './components/Footer';
@@ -6,25 +6,27 @@ import AnnouncementPopup from './components/AnnouncementPopup';
 import FloatingSocialDock from './components/FloatingSocialDock';
 import { useCMSData } from './hooks/useCMSData';
 import { useScrollReveal } from './hooks/useScrollReveal';
-import LandingPage from './pages/LandingPage';
 import Breadcrumbs from './components/Breadcrumbs';
 import { STATIC_SEO, ROBOTS_INDEX, DEFAULT_IMAGE } from './utils/seo';
 import { LANDING_PAGES } from './content/landingPages';
 
 // Pages
 import HomePage from './pages/HomePage';
-import AboutPage from './pages/AboutPage';
-import ProgramsPage from './pages/ProgramsPage';
-import TestSeriesPage from './pages/TestSeriesPage';
-import BlogPage from './pages/BlogPage';
-import ResourcesPage from './pages/ResourcesPage';
-import XFactorPage from './pages/XFactorPage';
-import XFactorDetailPage from './pages/XFactorDetailPage';
-import XFactorAllPage from './pages/XFactorAllPage';
-import ConnectPage from './pages/ConnectPage';
-import CurrentAffairsDetailPage from './pages/CurrentAffairsDetailPage';
-import ResourceDetailPage from './pages/ResourceDetailPage';
 import { trackEvent, classifyClick } from './utils/analytics';
+import { lazyPage, warmPages } from './utils/lazyPage';
+
+const LandingPage = lazyPage(() => import('./pages/LandingPage'));
+const AboutPage = lazyPage(() => import('./pages/AboutPage'));
+const ProgramsPage = lazyPage(() => import('./pages/ProgramsPage'));
+const TestSeriesPage = lazyPage(() => import('./pages/TestSeriesPage'));
+const BlogPage = lazyPage(() => import('./pages/BlogPage'));
+const ResourcesPage = lazyPage(() => import('./pages/ResourcesPage'));
+const XFactorPage = lazyPage(() => import('./pages/XFactorPage'));
+const XFactorDetailPage = lazyPage(() => import('./pages/XFactorDetailPage'));
+const XFactorAllPage = lazyPage(() => import('./pages/XFactorAllPage'));
+const ConnectPage = lazyPage(() => import('./pages/ConnectPage'));
+const CurrentAffairsDetailPage = lazyPage(() => import('./pages/CurrentAffairsDetailPage'));
+const ResourceDetailPage = lazyPage(() => import('./pages/ResourceDetailPage'));
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -271,6 +273,15 @@ export default function App() {
     }
   }, [currentPath]);
 
+  // Fetch the remaining pages in the background once the first page has settled
+  useEffect(() => {
+    let t;
+    const go = () => { t = setTimeout(warmPages, 4000); };
+    if (document.readyState === 'complete') go();
+    else window.addEventListener('load', go, { once: true });
+    return () => { clearTimeout(t); window.removeEventListener('load', go); };
+  }, []);
+
   useScrollReveal(currentPath); // scribble-in reveal on scroll
 
   // Key-action tracking: calls, WhatsApp, Telegram, appointment and apply clicks (GA4 events).
@@ -512,6 +523,7 @@ export default function App() {
       {/* Main Container */}
       <main className="flex-1">
         <ErrorBoundary key={currentPath}>
+          <Suspense fallback={<div className="min-h-screen" aria-busy="true" />}>
           {renderPage()}
           <Breadcrumbs
             path={currentPath}
@@ -519,6 +531,7 @@ export default function App() {
             landing={LANDING_PAGES[(currentPath || '/').split('?')[0].split('#')[0].toLowerCase().replace(/\/+$/, '') || '/']}
             navigate={navigate}
           />
+          </Suspense>
         </ErrorBoundary>
       </main>
 
