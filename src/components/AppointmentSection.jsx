@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { CheckCircle, MapPin, Phone, Mail } from 'lucide-react';
-import { sanitizePayload, isRateLimited, isValidEmail } from '../utils/sanitize';
+import { sanitizePayload, isRateLimited, isValidEmail, isRealText, isLeftoverText } from '../utils/sanitize';
 import { useCMSData } from '../hooks/useCMSData';
 import { getSocialIcon } from '../utils/socialIcons';
 import { trackEvent } from '../utils/analytics';
@@ -166,6 +166,16 @@ const TIME_SLOTS = [
   "06:30 PM - 07:00 PM"
 ];
 
+// "02:30 PM - 03:00 PM" -> minutes from midnight when the slot starts
+const slotStart = (slot) => {
+  const m = /^(\d{1,2}):(\d{2}) (AM|PM)/.exec(slot || '');
+  return m ? (Number(m[1]) % 12 + (m[3] === 'PM' ? 12 : 0)) * 60 + Number(m[2]) : 0;
+};
+const indiaMinutes = () => {
+  const [h, m] = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }).split(':').map(Number);
+  return h * 60 + m;
+};
+
 const INITIAL_FORM_STATE = {
   fullName: '',
   contactNumber: '',
@@ -205,6 +215,19 @@ export function AppointmentSection() {
   const [validationError, setValidationError] = useState('');
   const [invalidField, setInvalidField] = useState('');
   const [status, setStatus] = useState('idle'); // 'idle' | 'loading' | 'success' | 'error'
+
+  const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+
+  // Analytics: form started, and which box stopped a visitor. What they type is never sent.
+  const startedRef = useRef(false);
+  const noteStart = () => {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    trackEvent('lead_form_start', { form_name: 'appointment_form' });
+  };
+  useEffect(() => {
+    if (validationError) trackEvent('lead_form_error', { form_name: 'appointment_form', field_name: invalidField || 'form' });
+  }, [validationError]);
 
   const focusField = (fieldId) => {
     setInvalidField(fieldId);
@@ -339,6 +362,11 @@ export function AppointmentSection() {
       focusField('fullName');
       return;
     }
+    if (!isRealText(formData.fullName)) {
+      setValidationError("⚠️ Please enter your real full name (at least 3 letters).");
+      focusField('fullName');
+      return;
+    }
 
     // 2. Mobile / WhatsApp Number (Strict Indian 10-Digit Validation: ^[6-9]\d{9}$)
     const rawPhone = (formData.contactNumber || '').trim();
@@ -378,6 +406,11 @@ export function AppointmentSection() {
       focusField('address');
       return;
     }
+    if (!isRealText(formData.address)) {
+      setValidationError("⚠️ Please type your city name, for example Hyderabad.");
+      focusField('address');
+      return;
+    }
 
     // 5. How Did You Hear About Us?
     if (!formData.source || formData.source === '') {
@@ -385,7 +418,7 @@ export function AppointmentSection() {
       focusField('source');
       return;
     }
-    if (formData.source === 'Other' && (!formData.sourceOther || !formData.sourceOther.trim())) {
+    if (formData.source === 'Other' && (!formData.sourceOther || !formData.sourceOther.trim() || isLeftoverText(formData.sourceOther))) {
       setValidationError("⚠️ Please specify how you heard about us.");
       focusField('sourceOther');
       return;
@@ -397,7 +430,7 @@ export function AppointmentSection() {
       focusField('background');
       return;
     }
-    if (formData.background === 'Others' && (!formData.backgroundOther || !formData.backgroundOther.trim())) {
+    if (formData.background === 'Others' && (!formData.backgroundOther || !formData.backgroundOther.trim() || isLeftoverText(formData.backgroundOther))) {
       setValidationError("⚠️ Please specify your current status / background.");
       focusField('backgroundOther');
       return;
@@ -414,7 +447,7 @@ export function AppointmentSection() {
       focusField('guidanceType');
       return;
     }
-    if (formData.lookingFor === 'Others' && (!formData.lookingForOther || !formData.lookingForOther.trim())) {
+    if (formData.lookingFor === 'Others' && (!formData.lookingForOther || !formData.lookingForOther.trim() || isLeftoverText(formData.lookingForOther))) {
       setValidationError("⚠️ Please specify what you are looking for.");
       focusField('lookingForOther');
       return;
@@ -426,10 +459,20 @@ export function AppointmentSection() {
       focusField('appointmentDate');
       return;
     }
+    if (formData.appointmentDate < todayStr) {
+      setValidationError("⚠️ This date has already passed. Please choose today or a later date.");
+      focusField('appointmentDate');
+      return;
+    }
 
     // 9. Preferred Time Slot
     if (!formData.timeSlot || formData.timeSlot === '') {
       setValidationError("⚠️ Please select your preferred time slot.");
+      focusField('timeSlot');
+      return;
+    }
+    if (formData.appointmentDate === todayStr && slotStart(formData.timeSlot) <= indiaMinutes()) {
+      setValidationError("⚠️ This time has already passed today. Please choose a later time or another date.");
       focusField('timeSlot');
       return;
     }
@@ -442,7 +485,7 @@ export function AppointmentSection() {
     }
 
     // 11. Message / Query
-    if (!formData.message || !formData.message.trim()) {
+    if (!formData.message || !formData.message.trim() || isLeftoverText(formData.message)) {
       setValidationError("⚠️ Please enter your message / query.");
       focusField('message');
       return;
@@ -521,6 +564,7 @@ export function AppointmentSection() {
 
       if (isMountedRef.current) {
         trackEvent('generate_lead', { form_name: 'appointment_form' });
+        startedRef.current = false;
         setStatus('success');
         setHoneypot('');
         setFormData(INITIAL_FORM_STATE);
@@ -528,12 +572,12 @@ export function AppointmentSection() {
     } catch (err) {
       console.error("Unified Appointment Form Submission Error:", err);
       if (isMountedRef.current) {
+        trackEvent('lead_form_failed', { form_name: 'appointment_form' });
         setStatus('error');
       }
     }
   };
 
-  const todayStr = new Date().toISOString().split('T')[0];
 
   return (
     <section className="w-full max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8" id="book-appointment">
@@ -557,12 +601,12 @@ export function AppointmentSection() {
         
         {/* LEFT COLUMN (Form - lg:col-span-7): Resting directly on the page canvas */}
         <div className="lg:col-span-7 flex flex-col justify-between">
-          <form className="space-y-5 text-left flex-1 flex flex-col justify-between" onSubmit={handleSubmit} noValidate>
+          <form className="space-y-5 text-left flex-1 flex flex-col justify-between" onSubmit={handleSubmit} onChange={noteStart} noValidate>
               
               {/* Invisible Bot Defense Honeypot Field */}
               <input
                 type="text"
-                name="user_organization_code"
+                name="hp_extra_field"
                 value={formData.user_organization_code || ''}
                 onChange={(e) => setFormData(prev => ({ ...prev, user_organization_code: e.target.value }))}
                 tabIndex={-1}
@@ -636,7 +680,7 @@ export function AppointmentSection() {
                           if (validationError) setValidationError('');
                         }}
                         placeholder="10-digit Indian mobile number" 
-                        maxLength={10}
+                        maxLength={16}
                         className={getInputClass('contactNumber')}
                       />
                     </div>

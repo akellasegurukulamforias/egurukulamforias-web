@@ -141,6 +141,7 @@ export default function App() {
   const { data: cmsData } = useCMSData();
   const isPopStateRef = useRef(false);
   const lastTrackedPathRef = useRef(null);
+  const firstViewSentRef = useRef(false);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -309,8 +310,12 @@ export default function App() {
     if (lastTrackedPathRef.current === currentPath) return;
     lastTrackedPathRef.current = currentPath;
 
+    // Only the first page is sent from here. Google Analytics counts later page changes by itself
+    // (Enhanced measurement: browser history), so sending those too would count them twice.
+    if (firstViewSentRef.current) return;
+    firstViewSentRef.current = true;
     if (typeof window.gtag === 'function') {
-      window.gtag('config', 'G-T5W96019N1', {
+      window.gtag('event', 'page_view', {
         page_path: currentPath,
         page_location: window.location.href,
         page_title: document.title,

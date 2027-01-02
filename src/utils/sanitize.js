@@ -116,3 +116,20 @@ export function isValidEmail(email) {
   return formatValid && dotCount < 4;
 }
 
+/**
+ * True when a typing box holds leftover form text instead of a real answer, such as "Select City",
+ * "-- Choose State --", "City" or "N/A". A visitor's browser can fill these in by itself.
+ */
+const FIELD_WORDS = '(?:city|town|village|state|district|location|address|place|country|area|name|option|source|status|value|one|here|n\\/?a|nil|none|null|undefined|test)';
+const LEFTOVER = new RegExp(`^(?:please )?(?:(?:select|choose|enter|type|pick)(?: (?:a|an|any|the|your|current|full|home))*(?: ${FIELD_WORDS})*|${FIELD_WORDS})$`);
+export function isLeftoverText(text) {
+  return String(text || '').toLowerCase().split(/[,;|]+/)
+    .map((t) => t.replace(/[^\p{L}\p{N}\/ ]+/gu, ' ').replace(/\s+/g, ' ').trim())
+    .some((t) => LEFTOVER.test(t));
+}
+
+/** A real name or place has at least 3 characters and some letters in it (any language). */
+export function isRealText(text) {
+  const t = String(text || '').trim();
+  return t.length >= 3 && (t.match(/\p{L}/gu) || []).length >= 2 && !isLeftoverText(t);
+}

@@ -17,6 +17,9 @@ export function trackEvent(name, params = {}) {
 export function classifyClick(el) {
   if (!el) return null;
   const href = (el.getAttribute && el.getAttribute('href')) || '';
+  // Play buttons of the videos on the site
+  const label = (el.getAttribute && el.getAttribute('aria-label')) || '';
+  if (!href && /^play /i.test(label)) return { name: 'play_video', params: { video_title: label.replace(/^play (video: )?/i, '').slice(0, 100) } };
   const text = ((el.innerText || el.textContent || '') + '').replace(/\s+/g, ' ').trim().slice(0, 80);
   const lower = href.toLowerCase();
   const params = { link_url: href.slice(0, 120), link_text: text };
@@ -40,6 +43,10 @@ export function classifyClick(el) {
   }
   if (lower.includes('t.me/') || lower.includes('telegram.me/')) return { name: 'click_telegram', params };
   if (lower.startsWith('mailto:')) return { name: 'click_email', params };
+  const social = /(youtube|youtu\.be|instagram|facebook|linkedin|twitter|play\.google)/.exec(lower) || (/^https?:\/\/(www\.)?x\.com\//.test(lower) ? [0, 'x'] : null);
+  if (social) return { name: 'click_social', params: { ...params, platform: social[1].replace('youtu.be', 'youtube').replace('twitter', 'x').replace('play.google', 'play_store') } };
+  // The form's own submit button is counted as generate_lead once the form is really sent
+  if (el.getAttribute && el.getAttribute('type') === 'submit') return null;
   if (/appointment/i.test(text)) return { name: 'click_book_appointment', params };
   if (/\bapply\b|begin your journey/i.test(text)) return { name: 'click_apply', params };
   return null;
