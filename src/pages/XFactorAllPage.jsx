@@ -5,7 +5,8 @@ import XFactorCover from '../components/XFactorCover';
 import { SERIES, useXFactorRows } from '../utils/xfactor';
 
 // The XFactor Vault: every episode in one place, with search, filters, months and a surprise pick.
-// The chosen filters stay in the address, so Back returns to the same list and the list can be shared.
+// The chosen filters are kept with the browser's Back history, so Back returns to the same list.
+// The address itself stays still, otherwise every typed letter would count as a page view.
 const HAND = { fontFamily: 'var(--font-hand), Kalam, cursive', fontWeight: 700 };
 const PAGE = 24;
 const TYPES = [
@@ -22,6 +23,8 @@ const monthOf = (r) => { if (!r.ts) return 'More episodes'; const d = new Date(r
 
 function start() {
   try {
+    const kept = window.history.state && window.history.state.vault;
+    if (kept) return { series: '', type: '', sort: 'new', q: '', ...kept };
     const q = new URLSearchParams(window.location.search);
     return {
       series: SERIES.some((s) => s.key === q.get('series')) ? q.get('series') : '',
@@ -43,13 +46,7 @@ export default function XFactorAllPage({ navigate }) {
   const set = (patch) => { setF((o) => ({ ...o, ...patch })); setShown(PAGE); };
   useEffect(() => {
     try {
-      const q = new URLSearchParams();
-      if (f.series) q.set('series', f.series);
-      if (f.type) q.set('type', f.type);
-      if (f.sort === 'old') q.set('sort', 'old');
-      if (f.q.trim()) q.set('q', f.q.trim());
-      const s = q.toString();
-      window.history.replaceState(window.history.state, '', `/xfactor/all${s ? `?${s}` : ''}`);
+      window.history.replaceState({ ...(window.history.state || {}), vault: f }, '');
     } catch (e) { /* ignore */ }
   }, [f]);
 

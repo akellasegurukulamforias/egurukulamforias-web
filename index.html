@@ -2,7 +2,6 @@
 <html lang="en">
   <head>
     <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-T5W96019N1"></script>
     <script>
       (function() {
         var hostname = window.location.hostname.toLowerCase();
@@ -15,6 +14,19 @@
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
       gtag('config', 'G-T5W96019N1', { send_page_view: false });
+      // Visits are queued above; the Google file itself is fetched right after the page has loaded,
+      // or at the visitor's first touch, whichever comes first.
+      (function() {
+        var done = false;
+        function load() {
+          if (done) return; done = true;
+          var s = document.createElement('script');
+          s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=G-T5W96019N1';
+          document.head.appendChild(s);
+        }
+        window.addEventListener('load', function() { setTimeout(load, 1500); });
+        ['pointerdown', 'keydown', 'scroll'].forEach(function(e) { window.addEventListener(e, load, { once: true, passive: true }); });
+      })();
     </script>
 
     <meta charset="UTF-8" />
@@ -81,7 +93,20 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800;900&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Caveat:wght@600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="preload" as="image" href="/images/logo-420.webp" type="image/webp" fetchpriority="high">
+    <script>
+      // Home page only: ask for the main picture straight away, in the size this screen needs
+      if (location.pathname === '/') {
+        var hp = document.createElement('link');
+        hp.rel = 'preload'; hp.as = 'image'; hp.type = 'image/webp';
+        hp.setAttribute('fetchpriority', 'high');
+        hp.setAttribute('imagesrcset', '/images/hero-720.webp 720w, /images/hero-1080.webp 1080w, /images/hero-1440.webp 1440w');
+        hp.setAttribute('imagesizes', '(min-width: 1280px) 720px, (min-width: 1024px) 50vw, 94vw');
+        document.head.appendChild(hp);
+      }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800;900&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Caveat:wght@600;700&family=Kalam:wght@400;700&family=Suravaram&family=Lora:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet" media="print" onload="this.onload=null;this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800;900&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Caveat:wght@600;700&family=Kalam:wght@400;700&family=Suravaram&family=Lora:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet"></noscript>
     <!-- Favicons & Google Search Branding -->
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />

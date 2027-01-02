@@ -23,6 +23,8 @@ export default function HeroImage() {
     <div className="hero-image-container relative flex justify-center items-center w-full h-full min-h-[380px]">
       <img
         src={sources[sourceIndex]}
+        srcSet={sourceIndex === 0 ? '/images/hero-720.webp 720w, /images/hero-1080.webp 1080w, /images/hero-1440.webp 1440w' : undefined}
+        sizes="(min-width: 1280px) 720px, (min-width: 1024px) 50vw, 94vw"
         alt="Gurukulam Learning"
         width="1440" height="1075" fetchpriority="high" decoding="async"
         onError={handleError}
