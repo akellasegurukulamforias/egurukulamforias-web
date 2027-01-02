@@ -637,7 +637,7 @@ export function generateRoutesHtml() {
     } else if (rp === '/resources/upsc-syllabus') {
       links = resList.filter((x) => x.isSyllabus).map((x) => ({ name: x.crumbName, path: x.canonicalPath }));
       linksHeading = 'Syllabus by subject';
-    } else if (rp === '/xfactor') {
+    } else if (rp === '/xfactor' || rp === '/xfactor/all') {
       links = xfLinks;
       linksHeading = 'XFactor videos';
     } else if (rp === '/programs') { links = programLinks; linksHeading = 'Our programs'; }

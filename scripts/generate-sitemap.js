@@ -26,6 +26,7 @@ export const STATIC_ROUTES = [
   { path: '/resources/upsc-syllabus', priority: '0.8', changefreq: 'daily' },
   { path: '/resources/pyqs', priority: '0.8', changefreq: 'daily' },
   { path: '/xfactor', priority: '0.8', changefreq: 'daily' },
+  { path: '/xfactor/all', priority: '0.7', changefreq: 'daily' },
   // Program landing pages (paths come from src/content/landingPages.js, so they stay in sync)
   ...LANDING_PATHS.map((path) => ({ path, priority: '0.9', changefreq: 'weekly' }))
 ];
@@ -166,7 +167,8 @@ export function generateSitemap(options = {}) {
     '/resources': newest(resources),
     '/resources/pyqs': newest(resources),
     '/resources/upsc-syllabus': newest(resources.filter((x) => /syllabus/i.test(`${x.Title || x.title} ${x.Category || x.category}`))),
-    '/xfactor': newest(xfactor)
+    '/xfactor': newest(xfactor),
+    '/xfactor/all': newest(xfactor)
   };
   const seenUrls = new Set();
   const urlEntries = [];

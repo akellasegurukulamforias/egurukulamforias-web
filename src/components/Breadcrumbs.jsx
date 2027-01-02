@@ -63,7 +63,7 @@ export default function Breadcrumbs({ path, cmsData, landing, navigate }) {
   const p = String(path || '/').split('?')[0].split('#')[0].toLowerCase().replace(/\/+$/, '') || '/';
   if (p === '/') return null;
   const slug = p.split('/').pop();
-  if (p.startsWith('/xfactor/')) return <XFactorTrail path={p} slug={slug} navigate={navigate} />;
+  if (p.startsWith('/xfactor/') && p !== '/xfactor/all') return <XFactorTrail path={p} slug={slug} navigate={navigate} />;
 
   let lastName = '';
   if (landing) lastName = landing.h1;

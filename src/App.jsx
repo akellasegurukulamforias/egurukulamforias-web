@@ -20,6 +20,7 @@ import BlogPage from './pages/BlogPage';
 import ResourcesPage from './pages/ResourcesPage';
 import XFactorPage from './pages/XFactorPage';
 import XFactorDetailPage from './pages/XFactorDetailPage';
+import XFactorAllPage from './pages/XFactorAllPage';
 import ConnectPage from './pages/ConnectPage';
 import CurrentAffairsDetailPage from './pages/CurrentAffairsDetailPage';
 import ResourceDetailPage from './pages/ResourceDetailPage';
@@ -228,7 +229,7 @@ export default function App() {
 
     const rawPath = (currentPath || '/').split('?')[0].split('#')[0];
     const normalizedPath = rawPath.toLowerCase().replace(/\/$/, '') || '/';
-    const isDetailPage = normalizedPath.startsWith('/current-affairs/') || normalizedPath.startsWith('/xfactor/') || 
+    const isDetailPage = normalizedPath.startsWith('/current-affairs/') || (normalizedPath.startsWith('/xfactor/') && normalizedPath !== '/xfactor/all') || 
                          (normalizedPath.startsWith('/resources/') && normalizedPath !== '/resources' && normalizedPath !== '/resources/upsc-syllabus' && normalizedPath !== '/resources/pyqs');
 
     if (!isDetailPage) {
@@ -349,6 +350,8 @@ export default function App() {
       }
       return <CurrentAffairsDetailPage key={normalizedPath} slug={slug} navigate={navigate} />;
     }
+
+    if (normalizedPath === '/xfactor/all') return <XFactorAllPage navigate={navigate} />;
 
     if (normalizedPath.startsWith('/xfactor/')) {
       let slug = normalizedPath.replace('/xfactor/', '');

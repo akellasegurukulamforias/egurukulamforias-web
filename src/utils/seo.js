@@ -138,6 +138,11 @@ export const STATIC_SEO = {
     description: 'Watch XFactor videos by Akella Raghavendra Sir: Beyond Your Preparation, DAAP (Daily Answer Analysis Program) and Vijayapatham for UPSC Prelims 2027.',
     crumb: 'XFactor',
   },
+  '/xfactor/all': {
+    title: 'All XFactor Episodes: UPSC Videos & Notes | e-Gurukulam',
+    description: 'Search every XFactor episode by Akella Raghavendra Sir: mindset videos, DAAP answer analysis and Vijayapatham PYQ videos and notes for UPSC.',
+    crumb: 'All Episodes',
+  },
   '/test-series': {
     title: 'UPSC Test Series: Prelims & Mains | e-Gurukulam for IAS',
     description: 'Practise for UPSC Prelims and Mains with the e-Gurukulam for IAS test series. Find out where you stand and track your preparation with regular tests.',
@@ -163,7 +168,7 @@ export function crumbsFor(path, lastName = '') {
   if (p === '/') return [home];
   const S = (k) => ({ name: STATIC_SEO[k].crumb, path: k });
   const parts = p.split('/').filter(Boolean);
-  if (STATIC_SEO[p]) return p.startsWith('/resources/') ? [home, S('/resources'), S(p)] : [home, S(p)];
+  if (STATIC_SEO[p]) return p.startsWith('/resources/') ? [home, S('/resources'), S(p)] : p.startsWith('/xfactor/') ? [home, S('/xfactor'), S(p)] : [home, S(p)];
 
   const pretty = (s) => { let t = s; try { t = decodeURIComponent(s); } catch (e) { /* keep */ } t = t.replace(/-/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
   const last = { name: lastName || pretty(parts[parts.length - 1]), path: p };
@@ -224,7 +229,7 @@ export function excerptOf(html, max = 200) {
     .replace(/<(style|script|table)[\s\S]*?<\/\1>/gi, ' ')
     .split(/<\/(?:p|li|h[1-6]|div)>|\n\s*\n/i)
     .map((x) => oneLine(x).replace(/&#39;/g, "'").replace(/&([a-z]+);/gi, (m, k) => ent[k.toLowerCase()] || ' '));
-  const p = paras.find((x) => x.length > 80 && !/^([·•▪●*-]|\d+[.)]|GS\b|Essay\b|UPSC relevance)/i.test(x));
+  const p = paras.find((x) => x.length > 80 && !/^([·•▪●*-]|\d+[.)]|GS\b|Essay\b|UPSC relevance)/i.test(x) && !/\b(Prelims|Mains)\b.{0,12}\bGS\b/i.test(x));
   return p ? clip(p, max) : '';
 }
 
@@ -237,6 +242,8 @@ export function xfactorMedia(row) {
   const video = parseYouTube(row.YouTube_Link || row.Youtube_Link || row.youtube_link || row.YouTube || row.Video_Link || row.Video || row.Link);
   const hasContent = row.Has_Content !== undefined ? Boolean(row.Has_Content) : content.replace(/<[^>]*>|&nbsp;/g, '').trim() !== '';
   const fromContent = !own;
+  // Is_Short is worked out by the build script for links that do not say /shorts/
+  if (video && row.Is_Short === true) video.short = true;
   return {
     video,
     hasContent,
@@ -263,6 +270,21 @@ export function xfactorArticleLd({ title, description, image, date, url }) {
     author: { '@type': 'Person', name: 'Akella Raghavendra', url: `${SITE}/about` },
     publisher: { '@type': 'EducationalOrganization', name: 'e-Gurukulam for IAS', url: SITE, logo: { '@type': 'ImageObject', url: `${SITE}/images/Logo.png` } },
   };
+}
+
+// Is this YouTube video vertical? Reads the size of YouTube's first-frame picture (build scripts only).
+export async function isVerticalVideo(id) {
+  try {
+    const r = await fetch(`https://i.ytimg.com/vi/${id}/frame0.jpg`, { signal: AbortSignal.timeout(6000) });
+    if (!r.ok) return false;
+    const b = new Uint8Array(await r.arrayBuffer());
+    for (let i = 2; i + 9 < b.length && b[i] === 0xff;) {
+      const k = b[i + 1];
+      if (k >= 0xc0 && k <= 0xc3) return b[i + 5] * 256 + b[i + 6] > b[i + 7] * 256 + b[i + 8]; // height > width
+      i += 2 + b[i + 2] * 256 + b[i + 3];
+    }
+  } catch (e) { /* not reachable: treat as a normal video */ }
+  return false;
 }
 
 // Sample text left in the Sheet ("Write the description here.") must not reach visitors or Google

@@ -5,7 +5,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { xfactorMedia } from '../src/utils/seo.js';
+import { xfactorMedia, isVerticalVideo } from '../src/utils/seo.js';
 import { fileURLToPath } from 'url';
 import { sortCurrentAffairsByDate } from '../src/utils/dateUtils.js';
 import { generateSitemap } from './generate-sitemap.js';
@@ -257,7 +257,8 @@ async function main() {
     const { Content, content, Full_Content, full_content, ...meta } = item;
     // Banner and text check for items without a video (the list has no Content)
     const media = xfactorMedia(item);
-    xfactorMeta.push({ ...meta, Image: media.image, Has_Content: media.hasContent, Excerpt: media.excerpt });
+    const isShort = Boolean(media.video && (media.video.short || await isVerticalVideo(media.video.id)));
+    xfactorMeta.push({ ...meta, Image: media.image, Is_Short: isShort, Has_Content: media.hasContent, Excerpt: media.excerpt });
   }
   fs.writeFileSync(path.join(PUBLIC_DATA_DIR, 'xfactor-meta.json'), JSON.stringify(xfactorMeta, null, 2), 'utf8');
   console.log(`[sync-cms] Generated: public/data/xfactor-meta.json + xfactor/[slug].json (${xfactorMeta.length} videos)`);
